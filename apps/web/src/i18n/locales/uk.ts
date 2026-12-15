@@ -30,6 +30,10 @@ export const uk: Record<MessageKey, Message> = {
   'login.submit': 'Увійти',
   'login.submitting': 'Входимо',
   'login.invalid': 'Пошта або пароль неправильні.',
+  'login.demo.title': 'Спробуйте демо',
+  'login.demo.hint': 'Оберіть обліковий запис, щоб оглянутися. Усі дані тут вигадані.',
+  'login.demo.owner': 'Власник дошки: може змінювати все',
+  'login.demo.viewer': 'Глядач: лише перегляд',
 
   'validation.emailRequired': 'Введіть пошту',
   'validation.emailInvalid': 'Введіть коректну адресу пошти',
@@ -143,6 +147,7 @@ export const uk: Record<MessageKey, Message> = {
   'search.showArchived': 'Показати архівні картки',
   'search.clearAll': 'Скинути всі фільтри',
   'search.results': 'Результати пошуку',
+  'search.colTitle': 'Назва',
   'search.total': { one: '{count} картка', few: '{count} картки', many: '{count} карток', other: '{count} картки' },
   'search.archived': 'Архівна',
   'search.error': 'Пошук не завантажився',
