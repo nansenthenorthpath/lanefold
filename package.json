@@ -14,10 +14,14 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "gen:api-types": "pnpm --filter @lanefold/api openapi && pnpm --filter @lanefold/api-types generate"
+    "gen:api-types": "pnpm --filter @lanefold/api openapi && pnpm --filter @lanefold/api-types generate",
+    "test:e2e": "pnpm --filter @lanefold/api test:e2e",
+    "test:pw": "playwright test",
+    "test:all": "pnpm test && pnpm test:e2e && pnpm test:pw"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.66.0",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "prettier": "^3.3.0",
