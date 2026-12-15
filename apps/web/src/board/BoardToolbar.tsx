@@ -241,6 +241,16 @@ export function BoardToolbar({
             aria-label={t('search.label')}
             onChange={(event) => setDraft(event.target.value)}
           />
+          {draft && (
+            <button
+              type="button"
+              className="icon-btn icon-btn--sm"
+              aria-label={t('search.clear')}
+              onClick={() => setDraft('')}
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
     </div>

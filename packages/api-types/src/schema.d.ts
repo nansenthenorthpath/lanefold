@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DemoController_show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/comments/{id}": {
         parameters: {
             query?: never;
@@ -1183,6 +1199,17 @@ export interface components {
             status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
             action: {
                 [key: string]: unknown;
+        DemoAccountDto: {
+            email: string;
+            name: string;
+            /** @enum {string} */
+            role: "OWNER" | "VIEWER";
+        };
+        DemoDto: {
+            enabled: boolean;
+            password: string | null;
+            accounts: components["schemas"]["DemoAccountDto"][];
+        };
             };
             total: number;
             processed: number;
@@ -2400,6 +2427,25 @@ export interface operations {
             /** @description The user has no access to this board or the role is too low */
             403: {
                 headers: {
+    DemoController_show: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDto"];
+                };
+            };
+        };
+    };
                     [name: string]: unknown;
                 };
                 content?: never;

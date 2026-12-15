@@ -1,8 +1,8 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 
 export const PASSWORD = 'Password123!';
-export const OWNER = 'olena.shevchenko@lanefold.test';
-export const VIEWER = 'sofia.moroz@lanefold.test';
+export const OWNER = 'olivia.bennett@lanefold.test';
+export const VIEWER = 'sophia.morgan@lanefold.test';
 
 export async function token(request: APIRequestContext, email: string): Promise<string> {
   const response = await request.post('/api/auth/login', { data: { email, password: PASSWORD } });

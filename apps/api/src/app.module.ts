@@ -21,6 +21,7 @@ import { MyWorkModule } from './my-work/my-work.module';
 import { ImportsModule, ImportsWorkerModule } from './imports/imports.module';
 import { MailModule } from './mail/mail.module';
 import { QueueModule } from './queue/queue.module';
+import { DemoModule } from './demo/demo.module';
 import { DependenciesModule } from './dependencies/dependencies.module';
 import { RealtimeModule, RealtimeServerModule } from './realtime/realtime.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -39,6 +40,7 @@ import { PrismaModule } from './prisma/prisma.module';
     CardsModule,
     SearchModule,
     DependenciesModule,
+    DemoModule,
     ChecklistModule,
     SavedFiltersModule,
     CommentsModule,

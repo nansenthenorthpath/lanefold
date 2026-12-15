@@ -1,5 +1,5 @@
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:3100';
-const email = process.env.BENCH_EMAIL ?? 'olena.shevchenko@lanefold.test';
+const email = process.env.BENCH_EMAIL ?? 'olivia.bennett@lanefold.test';
 const password = process.env.BENCH_PASSWORD ?? 'Password123!';
 const requests = Number(process.env.BENCH_REQUESTS ?? 200);
 const warmup = 20;

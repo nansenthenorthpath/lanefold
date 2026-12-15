@@ -45,7 +45,7 @@ test('edits every kind of field in the side panel and saves them', async ({ page
     await panel.getByLabel('Title').fill('Edited in the panel');
     await panel.getByLabel('Description').fill('A longer description');
     await panel.getByLabel('Priority').selectOption('URGENT');
-    await panel.getByLabel('Assignee').selectOption({ label: 'Олена Шевченко' });
+    await panel.getByLabel('Assignee').selectOption({ label: 'Olivia Bennett' });
     await panel.getByLabel('Story points').fill('8');
     await panel.getByLabel('Team').selectOption('Growth');
     await panel.getByRole('button', { name: 'Save changes' }).click();

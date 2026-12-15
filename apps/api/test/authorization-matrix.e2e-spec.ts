@@ -39,6 +39,8 @@ interface Route {
 
 const routes: Route[] = [
   { method: 'get', path: '/api/health/live', need: 'public', url: () => '/api/health/live' },
+  { method: 'get', path: '/api/health/ready', need: 'public', url: () => '/api/health/ready' },
+  { method: 'get', path: '/api/demo', need: 'public', url: () => '/api/demo' },
   { method: 'get', path: '/api/auth/me', need: 'authenticated', url: () => '/api/auth/me' },
   {
     method: 'patch',

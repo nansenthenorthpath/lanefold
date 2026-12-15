@@ -1,24 +1,31 @@
 import { BoardRole, CustomFieldType, PrismaClient } from '@prisma/client';
 import { hash } from 'argon2';
+import { DEMO_PASSWORD } from '../src/demo/demo-accounts';
 import { seedBulkCards } from './seed/bulk-cards';
 import { seedShowcase } from './seed/showcase';
 
 const prisma = new PrismaClient();
 
-const DEMO_PASSWORD = 'Password123!';
-
 const USERS = [
-  ['olena.shevchenko@lanefold.test', 'Олена Шевченко'],
-  ['andriy.kovalenko@lanefold.test', 'Андрій Коваленко'],
-  ['maria.bondarenko@lanefold.test', 'Марія Бондаренко'],
-  ['taras.melnyk@lanefold.test', 'Тарас Мельник'],
-  ['iryna.tkachenko@lanefold.test', 'Ірина Ткаченко'],
-  ['oleh.kravchenko@lanefold.test', 'Олег Кравченко'],
-  ['sofia.moroz@lanefold.test', 'Софія Мороз'],
+  ['olivia.bennett@lanefold.test', 'Olivia Bennett'],
+  ['andrew.collins@lanefold.test', 'Andrew Collins'],
+  ['maria.brooks@lanefold.test', 'Maria Brooks'],
+  ['thomas.miller@lanefold.test', 'Thomas Miller'],
+  ['irene.turner@lanefold.test', 'Irene Turner'],
+  ['oliver.kane@lanefold.test', 'Oliver Kane'],
+  ['sophia.morgan@lanefold.test', 'Sophia Morgan'],
   ['daniel.carter@lanefold.test', 'Daniel Carter'],
-  ['emma.walker@lanefold.test', 'Emma Walker'],
-  ['liam.foster@lanefold.test', 'Liam Foster'],
 ] as const;
+
+const RENAMED_FROM: Record<string, string> = {
+  'olivia.bennett@lanefold.test': 'olena.shevchenko@lanefold.test',
+  'andrew.collins@lanefold.test': 'andriy.kovalenko@lanefold.test',
+  'maria.brooks@lanefold.test': 'maria.bondarenko@lanefold.test',
+  'thomas.miller@lanefold.test': 'taras.melnyk@lanefold.test',
+  'irene.turner@lanefold.test': 'iryna.tkachenko@lanefold.test',
+  'oliver.kane@lanefold.test': 'oleh.kravchenko@lanefold.test',
+  'sophia.morgan@lanefold.test': 'sofia.moroz@lanefold.test',
+};
 
 const COLUMN_POSITIONS = ['G', 'M', 'S', 'Y', 'e'] as const;
 
@@ -35,8 +42,6 @@ const BOARDS = [
       [5, 'EDITOR'],
       [6, 'VIEWER'],
       [7, 'EDITOR'],
-      [8, 'EDITOR'],
-      [9, 'VIEWER'],
     ],
     columns: [
       ['Backlog', null, false],
@@ -70,8 +75,8 @@ const BOARDS = [
     members: [
       [0, 'EDITOR'],
       [3, 'EDITOR'],
-      [8, 'EDITOR'],
-      [9, 'VIEWER'],
+      [4, 'EDITOR'],
+      [5, 'VIEWER'],
     ],
     columns: [
       ['New', null, false],
@@ -124,10 +129,12 @@ async function seedUsers(): Promise<string[]> {
   const passwordHash = await hash(DEMO_PASSWORD);
   const ids: string[] = [];
   for (const [email, name] of USERS) {
+    const legacy = RENAMED_FROM[email];
+    if (legacy) await prisma.user.updateMany({ where: { email: legacy }, data: { email, name } });
     const user = await prisma.user.upsert({
       where: { email },
-      update: {},
-      create: { email, name, passwordHash },
+      update: { emailVerifiedAt: new Date() },
+      create: { email, name, passwordHash, emailVerifiedAt: new Date() },
     });
     ids.push(user.id);
   }

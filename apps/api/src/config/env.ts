@@ -19,6 +19,7 @@ const envSchema = z.object({
   LOG_REQUESTS: z.enum(['true', 'false']).default('true'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:8080'),
 });
+  DEMO_MODE: z.enum(['true', 'false']).default('false'),
 
 export type Env = z.infer<typeof envSchema> & { corsOrigins: string[] };
 

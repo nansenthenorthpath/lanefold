@@ -41,6 +41,10 @@ export const en = {
   'login.demo.hint': 'Pick an account to look around. All data here is sample data.',
   'login.demo.owner': 'Board owner: can edit everything',
   'login.demo.viewer': 'Viewer: read-only',
+  'login.demo.title': 'Try the demo',
+  'login.demo.hint': 'Pick an account to look around. All data here is sample data.',
+  'login.demo.owner': 'Board owner: can edit everything',
+  'login.demo.viewer': 'Viewer: read-only',
 
   'validation.emailRequired': 'Enter your e-mail',
   'validation.emailInvalid': 'Enter a valid e-mail address',
