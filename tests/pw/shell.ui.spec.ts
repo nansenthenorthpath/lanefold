@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const EMAIL = 'olena.shevchenko@lanefold.test';
+const EMAIL = 'olivia.bennett@lanefold.test';
 const PASSWORD = 'Password123!';
 
 async function signIn(page: Page) {
@@ -40,10 +40,13 @@ test('shows validation and a wrong-password message', async ({ page }) => {
 
 test('lists the seeded boards and opens a board with WIP usage', async ({ page }) => {
   await signIn(page);
-  await expect(page.getByRole('link', { name: /Product roadmap/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Mobile release/ })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: /Product roadmap/ })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: /Mobile release/ })).toBeVisible();
   await page.screenshot({ path: `test-results/boards-${test.info().project.name}.png` });
-  await page.getByRole('link', { name: /Product roadmap/ }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Product roadmap/ })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Product roadmap' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'In progress' })).toContainText(/\d+ \/ 6/);
   await page.screenshot({ path: `test-results/board-${test.info().project.name}.png` });
@@ -65,7 +68,7 @@ test('switches the language and the theme in settings and remembers both after a
     window.history.pushState({}, '', '/settings');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  await page.getByLabel('Language').selectOption('uk');
+  await page.getByRole('main').getByLabel('Language').selectOption('uk');
   await expect(page.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeVisible();
   await page.getByRole('radio', { name: 'Темна' }).first().click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

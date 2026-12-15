@@ -54,7 +54,7 @@ Every variable has a safe local default (see `.env.example`). The ones that matt
 1. Set a long random `JWT_SECRET` and a real `POSTGRES_PASSWORD`; do not publish ports 5432 and 6379.
 2. Terminate TLS in front of the `web` service (the proxy sets `X-Forwarded-Proto`) and add HSTS there.
 3. Set `CORS_ORIGINS` and `APP_URL` to the public address and point `SMTP_*` at a real mail server.
-4. Remove or re-password the demo users (`*@lanefold.test`, password `Password123!`); they exist so the seed can be explored.
+4. Remove or re-password the demo users (`*@lanefold.test`, password `Password123!`) and set `DEMO_MODE=false` on the api (Compose turns it on by default; the api default is off) to hide the one-click demo sign-in on the login page; they exist so the seed can be explored.
 5. Restrict the Mailpit ports or drop the service.
 
 ## Health and logs

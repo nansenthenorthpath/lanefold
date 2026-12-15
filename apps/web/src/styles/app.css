@@ -98,6 +98,13 @@ dialog.dialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  padding: var(--s-1) var(--s-6) var(--s-4) var(--s-4);
+}
+.board-layout--facets .results-wrap {
+  padding-left: 0;
+}
+.shell--phone .results-wrap {
+  padding: var(--s-1) var(--s-3) var(--s-3);
 }
 
 .results__total {
@@ -555,10 +562,3 @@ mark {
 dialog.dialog:has(.rule-form) {
   width: min(720px, calc(100vw - 32px));
 }
-
-.demo { margin-top: 1rem; }
-.demo__title { font-size: 1rem; margin: 0 0 0.25rem; }
-.demo__hint { margin: 0 0 0.75rem; color: var(--muted, #667); font-size: 0.875rem; }
-.demo__accounts { display: grid; gap: 0.5rem; }
-.demo__account { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; text-align: left; }
-.demo__account span { font-size: 0.8125rem; opacity: 0.75; }

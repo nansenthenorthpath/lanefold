@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schemas } from '@lanefold/api-types';
 import { api, unwrap, unwrapEmpty } from '../api/client';
+import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n/i18n';
 import type { RuleDraft } from './rule-model';
 
 export type RuleDto = Schemas['RuleDto'];
@@ -31,10 +33,24 @@ export function useSaveRule(boardId: string) {
 
 export function useToggleRule(boardId: string) {
   const client = useQueryClient();
+  const toast = useToast();
+  const { t } = useI18n();
   return useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
       unwrap(api.PATCH('/api/automations/{id}', { params: { path: { id } }, body: { enabled } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: rulesKey(boardId) }),
+    onMutate: async ({ id, enabled }) => {
+      await client.cancelQueries({ queryKey: rulesKey(boardId) });
+      const before = client.getQueryData<RuleDto[]>(rulesKey(boardId));
+      client.setQueryData<RuleDto[]>(rulesKey(boardId), (rules) =>
+        rules?.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)),
+      );
+      return { before };
+    },
+    onError: (_error, _input, context) => {
+      client.setQueryData(rulesKey(boardId), context?.before);
+      toast.show(t('error.generic'), 'error');
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: rulesKey(boardId) }),
   });
 }
 

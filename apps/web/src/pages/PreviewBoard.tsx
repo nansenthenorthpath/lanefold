@@ -31,12 +31,12 @@ const COLUMNS: { id: ColumnId; name: MessageKey; limit?: number }[] = [
 ];
 
 const CARDS: Record<string, PreviewCard> = {
-  c1: { key: 'preview.card.1', who: 'Софія Мороз', tag: 'preview.tag.design' },
+  c1: { key: 'preview.card.1', who: 'Sophia Morgan', tag: 'preview.tag.design' },
   c2: { key: 'preview.card.2', who: 'Daniel Carter' },
-  c3: { key: 'preview.card.3', who: 'Олена Шевченко', tag: 'preview.tag.bug', done: [2, 4] },
-  c4: { key: 'preview.card.4', who: 'Тарас Мельник', late: true },
+  c3: { key: 'preview.card.3', who: 'Olivia Bennett', tag: 'preview.tag.bug', done: [2, 4] },
+  c4: { key: 'preview.card.4', who: 'Thomas Miller', late: true },
   c5: { key: 'preview.card.5', who: 'Emma Walker', tag: 'preview.tag.perf' },
-  c6: { key: 'preview.card.6', who: 'Андрій Коваленко', tag: 'preview.tag.feature' },
+  c6: { key: 'preview.card.6', who: 'Andrew Collins', tag: 'preview.tag.feature' },
 };
 
 const INITIAL: Record<ColumnId, string[]> = { todo: ['c1', 'c2'], doing: ['c3', 'c4', 'c5'], review: ['c6'] };

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addCards, createFixture, openBoard, OWNER, signInAs } from './support/api';
 
-const COLLEAGUE = 'sofia.moroz@lanefold.test';
+const COLLEAGUE = 'sophia.morgan@lanefold.test';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem('lanefold.locale', 'en'));
@@ -32,7 +32,7 @@ test.describe('presence', () => {
 
       const viewers = page.getByRole('list', { name: '1 other person is viewing this board' });
       await expect(viewers).toBeVisible();
-      await expect(viewers).toContainText('Софія Мороз');
+      await expect(viewers).toContainText('Sophia Morgan');
 
       await colleague.locator('article', { hasText: 'Shared card' }).click();
       await expect(

@@ -39,6 +39,7 @@ export default defineConfig({
       env: {
         PORT: String(apiPort),
         EMBEDDED_WORKER: 'true',
+        DEMO_MODE: 'true',
         RATE_LIMIT_ENABLED: 'false',
         LOG_REQUESTS: 'false',
         DATABASE_URL: database,
