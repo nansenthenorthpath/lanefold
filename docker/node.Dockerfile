@@ -1,4 +1,4 @@
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 WORKDIR /repo
@@ -11,7 +11,7 @@ COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @lanefold/shared build && pnpm --filter @lanefold/api exec prisma generate && pnpm --filter @lanefold/api build
 
-FROM node:22-slim
+FROM node:26-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 WORKDIR /repo

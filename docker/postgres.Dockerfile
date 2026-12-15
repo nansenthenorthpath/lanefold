@@ -1,4 +1,4 @@
-FROM node:22-alpine AS dictionary
+FROM node:26-alpine AS dictionary
 RUN npm install --prefix /dict --no-audit --no-fund dictionary-uk@4.0.0
 
 FROM postgres:16-alpine
