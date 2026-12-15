@@ -57,9 +57,9 @@ describe('saved filters', () => {
     const renamed = await api()
       .patch(`/api/saved-filters/${created.body.id}`)
       .set(as(owner))
-      .send({ name: 'Urgent', query: { 'cf.severity': 'high' } })
+      .send({ name: 'Urgent', query: { 'cf.severity': 'high', 'cf.points.min': '3' } })
       .expect(200);
-    expect(renamed.body).toMatchObject({ name: 'Urgent', query: { 'cf.severity': 'high' } });
+    expect(renamed.body).toMatchObject({ name: 'Urgent', query: { 'cf.severity': 'high', 'cf.points.min': '3' } });
 
     await api().delete(`/api/saved-filters/${created.body.id}`).set(as(owner)).expect(204);
     const after = await api().get(`/api/boards/${boardId}/saved-filters`).set(as(owner)).expect(200);

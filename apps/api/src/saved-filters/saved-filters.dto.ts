@@ -24,7 +24,7 @@ const FIXED_KEYS = new Set([
   'deadlineTo',
   'archived',
 ]);
-const CUSTOM_KEY = /^cf\.[A-Za-z0-9_-]{1,64}$/;
+const CUSTOM_KEY = /^cf\.[A-Za-z0-9_.-]{1,80}$/;
 const MAX_ENTRIES = 24;
 const MAX_VALUE = 500;
 
