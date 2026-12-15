@@ -215,4 +215,23 @@ describe('real-time events', () => {
     await settle();
     expect(events.map((event) => event.type)).toEqual(['card.created']);
   });
+  it('delivers exactly once to clients on every instance and skips the author on either one', async () => {
+    const { boardId, columnId } = await setup();
+    const onFirst = await connect(viewer, 'on-first', ctx.url);
+    const onSecond = await connect(viewer, 'on-second', second.url);
+    const authorOnSecond = await connect(editor, 'author-tab', second.url);
+    for (const socket of [onFirst, onSecond, authorOnSecond]) await join(socket, boardId);
+    const first = collect(onFirst);
+    const other = collect(onSecond);
+    const author = collect(authorOnSecond);
+    await request(second.app.getHttpServer())
+      .post(`/api/boards/${boardId}/cards`)
+      .set(as(editor, 'author-tab'))
+      .send({ title: 'Once per client', columnId })
+      .expect(201);
+    await settle();
+    expect(first.map((event) => event.type)).toEqual(['card.created']);
+    expect(other.map((event) => event.type)).toEqual(['card.created']);
+    expect(author).toEqual([]);
+  });
 });
