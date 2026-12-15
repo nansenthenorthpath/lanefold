@@ -32,3 +32,23 @@ export class CreateCustomFieldDto {
   @IsOptional({ groups: ['never'] })
   options?: string[];
 }
+
+export class UpdateCustomFieldDto {
+  @ApiPropertyOptional()
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name?: string;
+
+  @ApiPropertyOptional({ type: [String], description: 'Replaces the options of a SELECT field' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  options?: string[];
+}
