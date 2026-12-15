@@ -276,6 +276,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards/{id}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DependenciesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards/{id}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DependenciesController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards/{id}/blocks/{blockedId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DependenciesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -425,6 +473,10 @@ export interface components {
             archivedAt: string | null;
             createdAt: string;
             updatedAt: string;
+            /** @description Blockers that are not archived and not in a completing column */
+            openBlockers: number;
+            /** @description How many cards this card blocks */
+            blocks: number;
         };
         UpdateCardDto: {
             /** @description The version the client last saw */
@@ -505,6 +557,8 @@ export interface components {
             assignee: components["schemas"]["FacetValueDto"][];
             priority: components["schemas"]["FacetValueDto"][];
             label: components["schemas"]["FacetValueDto"][];
+            /** @description Values "yes" and "no": has an unfinished blocker */
+            blocked: components["schemas"]["FacetValueDto"][];
             custom: {
                 [key: string]: components["schemas"]["FacetValueDto"][];
             };
@@ -518,6 +572,29 @@ export interface components {
             asOf: string;
             /** @enum {string} */
             sort: "relevance" | "recent";
+        };
+        RelatedCardDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: uuid */
+            columnId: string | null;
+            columnName: string | null;
+            done: boolean;
+            archived: boolean;
+        };
+        DependenciesDto: {
+            /** @description Cards that block this card */
+            blockedBy: components["schemas"]["RelatedCardDto"][];
+            /** @description Cards that this card blocks */
+            blocks: components["schemas"]["RelatedCardDto"][];
+        };
+        AddDependencyDto: {
+            /**
+             * Format: uuid
+             * @description The card that will be blocked by this card
+             */
+            blockedId: string;
         };
     };
     responses: never;
@@ -1232,6 +1309,93 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SearchResultDto"];
                 };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DependenciesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DependenciesDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DependenciesController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDependencyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DependenciesDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DependenciesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                blockedId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description The user has no access to this board or the role is too low */
             403: {

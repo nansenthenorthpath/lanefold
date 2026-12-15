@@ -1,10 +1,11 @@
-export type FacetGroup = 'assignee' | 'priority' | 'label';
+export type FacetGroup = 'assignee' | 'priority' | 'label' | 'blocked';
 
 export interface SearchState {
   q: string;
   assignee: string[];
   priority: string[];
   label: string[];
+  blocked: string[];
   deadlineFrom: string;
   deadlineTo: string;
   cf: Record<string, string>;
@@ -17,6 +18,7 @@ export const EMPTY_STATE: SearchState = {
   assignee: [],
   priority: [],
   label: [],
+  blocked: [],
   deadlineFrom: '',
   deadlineTo: '',
   cf: {},
@@ -34,6 +36,7 @@ export function parseState(params: URLSearchParams): SearchState {
     assignee: split(params.get('assignee')),
     priority: split(params.get('priority')),
     label: split(params.get('label')),
+    blocked: split(params.get('blocked')),
     deadlineFrom: params.get('deadlineFrom') ?? '',
     deadlineTo: params.get('deadlineTo') ?? '',
     cf,
@@ -45,7 +48,7 @@ export function parseState(params: URLSearchParams): SearchState {
 export function toParams(state: SearchState): URLSearchParams {
   const params = new URLSearchParams();
   if (state.q.trim()) params.set('q', state.q.trim());
-  for (const group of ['assignee', 'priority', 'label'] as const) {
+  for (const group of ['assignee', 'priority', 'label', 'blocked'] as const) {
     if (state[group].length > 0) params.set(group, state[group].join(','));
   }
   if (state.deadlineFrom) params.set('deadlineFrom', state.deadlineFrom);
@@ -68,6 +71,7 @@ export function isFiltering(state: SearchState): boolean {
     state.assignee.length > 0 ||
     state.priority.length > 0 ||
     state.label.length > 0 ||
+    state.blocked.length > 0 ||
     state.deadlineFrom !== '' ||
     state.deadlineTo !== '' ||
     Object.keys(state.cf).length > 0 ||
@@ -80,6 +84,7 @@ export function activeCount(state: SearchState): number {
     (state.assignee.length > 0 ? 1 : 0) +
     (state.priority.length > 0 ? 1 : 0) +
     (state.label.length > 0 ? 1 : 0) +
+    (state.blocked.length > 0 ? 1 : 0) +
     (state.deadlineFrom || state.deadlineTo ? 1 : 0) +
     Object.keys(state.cf).length +
     (state.archived ? 1 : 0)

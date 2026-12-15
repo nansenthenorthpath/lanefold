@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { AlertCircle, CalendarDays, ChevronsUp, Equal, ChevronDown, Flame } from 'lucide-react';
+import { AlertCircle, CalendarDays, ChevronsUp, Equal, ChevronDown, Flame, Link2, Lock } from 'lucide-react';
 import { memo } from 'react';
 import { useI18n } from '../i18n/i18n';
 import type { BoardDetail, Card } from './board-cache';
@@ -76,6 +76,20 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
               <CalendarDays size={13} aria-hidden="true" />
             )}
             {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(deadline)}
+          </span>
+        )}
+        {card.openBlockers > 0 && (
+          <span className="tile__dep tile__dep--blocked" title={t('card.blockedBy', { count: card.openBlockers })}>
+            <Lock size={13} aria-hidden="true" />
+            {card.openBlockers}
+            <span className="visually-hidden">{t('card.blockedBy', { count: card.openBlockers })}</span>
+          </span>
+        )}
+        {card.blocks > 0 && (
+          <span className="tile__dep" title={t('card.blocksCards', { count: card.blocks })}>
+            <Link2 size={13} aria-hidden="true" />
+            {card.blocks}
+            <span className="visually-hidden">{t('card.blocksCards', { count: card.blocks })}</span>
           </span>
         )}
         <span className="tile__spacer" />

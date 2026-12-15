@@ -30,6 +30,8 @@ const card: Card = {
   archivedAt: null,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
+  openBlockers: 0,
+  blocks: 0,
 };
 
 describe('card form', () => {

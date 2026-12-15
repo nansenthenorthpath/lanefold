@@ -49,6 +49,10 @@ export function FacetPanel({ board, state, facets, onChange }: Props) {
         t('search.priority'),
         (['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const).map((value) => ({ value, text: t(`priority.${value}`) })),
       )}
+      {group('blocked', t('search.blocked'), [
+        { value: 'yes', text: t('search.blockedYes') },
+        { value: 'no', text: t('search.blockedNo') },
+      ])}
       {board.labels.length > 0 &&
         group(
           'label',
