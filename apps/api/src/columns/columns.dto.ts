@@ -23,7 +23,7 @@ export class CreateColumnDto {
   @MaxLength(80)
   name!: string;
 
-  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 10000 })
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 1, maximum: 10000 })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -37,6 +37,7 @@ export class CreateColumnDto {
 
   @ApiPropertyOptional({
     format: 'uuid',
+    type: String,
     nullable: true,
     description: 'Place after this column; null puts it first; omitted puts it last',
   })
@@ -54,7 +55,7 @@ export class UpdateColumnDto {
   @MaxLength(80)
   name?: string;
 
-  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 10000 })
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 1, maximum: 10000 })
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsInt()
   @Min(1)
@@ -68,6 +69,7 @@ export class UpdateColumnDto {
 
   @ApiPropertyOptional({
     format: 'uuid',
+    type: String,
     nullable: true,
     description: 'Move after this column; null moves it to the start',
   })

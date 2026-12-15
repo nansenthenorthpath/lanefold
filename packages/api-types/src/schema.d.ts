@@ -369,23 +369,23 @@ export interface components {
         };
         CreateColumnDto: {
             name: string;
-            wipLimit?: Record<string, never> | null;
+            wipLimit?: number | null;
             isDone?: boolean;
             /**
              * Format: uuid
              * @description Place after this column; null puts it first; omitted puts it last
              */
-            afterId?: Record<string, never> | null;
+            afterId?: string | null;
         };
         UpdateColumnDto: {
             name?: string;
-            wipLimit?: Record<string, never> | null;
+            wipLimit?: number | null;
             isDone?: boolean;
             /**
              * Format: uuid
              * @description Move after this column; null moves it to the start
              */
-            afterId?: Record<string, never> | null;
+            afterId?: string | null;
         };
         CreateCardDto: {
             title: string;
@@ -449,7 +449,7 @@ export interface components {
              * Format: uuid
              * @description Place the card after this card; null puts it first; omitted puts it last
              */
-            afterId?: Record<string, never> | null;
+            afterId?: string | null;
         };
         ActivityItemDto: {
             /** Format: uuid */
