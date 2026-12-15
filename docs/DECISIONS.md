@@ -234,3 +234,19 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Time zones and summer time.** The next time is computed with Luxon as "09:00 on the next local day", so it stays 09:00 local across the change to and from summer time, on days of 23 and 25 hours. Changing the zone in the profile does not touch the scheduled instant; the new zone is used to compute the digest after it, which is what "applies from the next digest" means. Turning the digest off stops it; turning it on again schedules the next 09:00 and does not send a catch-up.
 
 **Content and silence.** Cards assigned to the user that are due today or overdue (not archived, not in a done column) and mentions from the last 24 hours before the send time. If all three are empty the log row says `EMPTY` and no mail is sent. A digest that is more than 12 hours late after downtime is skipped instead of arriving in the afternoon. Mail is written in the language of the profile.
+
+## Interface language
+
+**What was adopted from the glass material guidance.** Glass is limited to the floating layer: the sidebar, the board toolbar, the selection bar, menus, the palette and the card panel's header strip. Cards, columns, lists, tables and form bodies stay opaque. Nothing sits on glass with another blur on top. A single component owns the material and one stylesheet owns the only `backdrop-filter`; a unit test fails if either rule is broken, and a browser test counts visible glass surfaces (at most four on a desktop, three on a phone). Radii are concentric through four variables, motion uses three named springs and two fades from one file, pressed controls compress slightly, and everything honours reduced motion.
+
+**What was left out on purpose.** The refraction layer built from an SVG displacement map and the luminance sampling that flips foreground colour were not built: neither is needed for legibility and both cost frame time on a board with thousands of cards. The pointer-following highlight is kept for fine pointers only. The "clear" glass variant is not used because the product has no imagery behind its chrome.
+
+**Three surface styles.** Glass, Frosted (more blur and opacity) and Solid are a per-browser setting. The system settings for reduced transparency and higher contrast, and browsers without `backdrop-filter`, switch every glass surface to an opaque one with a visible edge.
+
+**Navigation.** There is no page header: the place is shown by the active item in the sidebar and by the toolbar, each screen sets its document title and has one visually hidden `h1`. The desktop sidebar (240 px, folds to a 56 px rail) and the phone tab bar and drawer are built from one list in `nav/navigation.ts`, so items, order, icons and labels cannot drift apart. A workspace switcher is not rendered because the product has a single workspace; archive-from-menu is not rendered because archiving a board is not part of the API.
+
+**What was rebuilt and what was kept.** The visual layer, shell, toolbar, boards home, sign-in, inbox, my work, settings, import and the card panel layout are new. The data layer (queries, optimistic updates, drag arithmetic, event gate, search state, forms) is unchanged because it was already covered by tests and nothing about it was visual.
+
+**Session survives a reload.** The access token now lives in `sessionStorage` instead of memory only, so a refresh does not sign the person out; it is still cleared when the tab closes and on any 401. The trade-off is that script running on the page could read it, which is why the content security policy matters.
+
+**Undo.** Moves and archives end with a toast that offers undo for eight seconds and also answers the `Z` key. Permanent deletions are not undoable, so they ask first and name the card.

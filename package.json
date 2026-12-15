@@ -20,6 +20,7 @@
     "test:all": "pnpm test && pnpm test:e2e && pnpm test:pw"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.0.0",
     "@playwright/test": "^1.66.0",
     "eslint": "^9.0.0",
