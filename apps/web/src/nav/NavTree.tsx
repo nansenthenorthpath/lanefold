@@ -41,6 +41,19 @@ interface Props {
   onNewBoard: () => void;
 }
 
+function Keys({ combo }: { combo: string }) {
+  const parts = combo.includes(' ') ? combo.split(' ') : combo.startsWith('⌘') ? ['⌘', combo.slice(1)] : [combo];
+  return (
+    <span className="nav-item__keys" aria-hidden="true">
+      {parts.map((part, index) => (
+        <kbd key={index} className="keycap">
+          {part}
+        </kbd>
+      ))}
+    </span>
+  );
+}
+
 function roving(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   const targets = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-roving]'));
@@ -76,7 +89,7 @@ export function NavTree({ collapsed = false, onNavigate, onPalette, onHelp, onNe
       <>
         <Icon size={16} aria-hidden="true" />
         {!collapsed && <span className="nav-item__label">{label}</span>}
-        {!collapsed && nav.shortcut && !badge && <kbd className="nav-item__key">{nav.shortcut}</kbd>}
+        {!collapsed && nav.shortcut && !badge && <Keys combo={nav.shortcut} />}
         {badge > 0 && (
           <span className="nav-badge num" aria-label={t('nav.unread', { count: badge })}>
             {badge > 99 ? '99+' : badge}
@@ -247,7 +260,7 @@ export function NavTree({ collapsed = false, onNavigate, onPalette, onHelp, onNe
         >
           <LifeBuoy size={16} aria-hidden="true" />
           {!collapsed && <span className="nav-item__label">{t('nav.help')}</span>}
-          {!collapsed && <kbd className="nav-item__key">?</kbd>}
+          {!collapsed && <Keys combo="?" />}
         </button>
         <UserMenu collapsed={collapsed} onNavigate={onNavigate} />
       </div>

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { TriangleAlert } from 'lucide-react';
 import { useI18n } from '../i18n/i18n';
 
 interface ToastItem {
@@ -87,8 +88,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={item.id}
             className={`toast toast--${item.tone}`}
             role={item.tone === 'error' ? 'alert' : undefined}
-            style={{ ['--life' as string]: `${item.duration ?? 5000}ms` }}
           >
+            {item.tone === 'error' && <TriangleAlert size={16} className="toast__icon" aria-hidden="true" />}
             <span className="toast__text">{item.message}</span>
             {item.undo && (
               <button
@@ -104,7 +105,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <kbd>Z</kbd>
               </button>
             )}
-            <span className="toast__life" aria-hidden="true" />
           </div>
         ))}
       </div>
