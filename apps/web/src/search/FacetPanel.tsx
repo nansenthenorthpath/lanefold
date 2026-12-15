@@ -1,5 +1,6 @@
 import type { BoardDetail } from '../board/board-cache';
 import { useI18n } from '../i18n/i18n';
+import { SavedFilters } from './SavedFilters';
 import { clearFilters, setCustom, toggle, toggleCustom, type FacetGroup, type SearchState } from './search-state';
 import type { SearchResult } from './use-search';
 
@@ -40,6 +41,7 @@ export function FacetPanel({ board, state, facets, onChange }: Props) {
 
   return (
     <aside className="facets" aria-label={t('search.filters')}>
+      <SavedFilters boardId={board.id} state={state} onApply={onChange} />
       {group('assignee', t('search.assignee'), [
         { value: 'none', text: memberName('none') },
         ...board.members.map((member) => ({ value: member.userId, text: member.name })),
