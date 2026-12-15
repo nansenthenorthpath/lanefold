@@ -4,7 +4,7 @@ import { BoardAction } from './board-policy';
 import { BoardAccessGuard } from './board-access.guard';
 
 export type BoardSource =
-  'board' | 'card' | 'column' | 'customField' | 'checklistItem' | 'comment' | 'bulkJob' | 'automation';
+  'board' | 'card' | 'column' | 'customField' | 'checklistItem' | 'comment' | 'bulkJob' | 'automation' | 'import';
 
 export interface BoardAccessMeta {
   action: BoardAction;

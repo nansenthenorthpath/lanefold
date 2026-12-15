@@ -19,6 +19,7 @@ interface Fixture {
   notificationId: string;
   jobId: string;
   ruleId: string;
+  importId: string;
   fieldId: string;
   viewerId: string;
   candidateEmail: string;
@@ -275,6 +276,27 @@ const routes: Route[] = [
     url: (f) => `/api/automations/${f.ruleId}`,
     success: 204,
   },
+  { method: 'get', path: '/api/imports/:id', need: 'owner', url: (f) => `/api/imports/${f.importId}` },
+  { method: 'get', path: '/api/imports/:id/errors', need: 'owner', url: (f) => `/api/imports/${f.importId}/errors` },
+  {
+    method: 'get',
+    path: '/api/imports/:id/errors.csv',
+    need: 'owner',
+    url: (f) => `/api/imports/${f.importId}/errors.csv`,
+  },
+  {
+    method: 'post',
+    path: '/api/imports/:id/cancel',
+    need: 'owner',
+    url: (f) => `/api/imports/${f.importId}/cancel`,
+    body: () => ({ mode: 'keep' }),
+  },
+  {
+    method: 'get',
+    path: '/api/boards/:boardId/export.csv',
+    need: 'read',
+    url: (f) => `/api/boards/${f.boardId}/export.csv`,
+  },
   {
     method: 'get',
     path: '/api/boards/:boardId/automation-runs',
@@ -384,6 +406,16 @@ describe('authorization matrix', () => {
         actions: [{ type: 'priority', priority: 'LOW' }],
       },
     });
+    const importRow = await ctx.prisma.import.create({
+      data: {
+        boardId: board.id,
+        actorId: users.owner.id,
+        filename: 'seed.csv',
+        path: '/tmp/none.csv',
+        sizeBytes: 1,
+        headers: ['Title'],
+      },
+    });
     const field = await ctx.prisma.customField.create({
       data: { boardId: board.id, key: 'severity', name: 'Severity', type: 'TEXT' },
     });
@@ -398,6 +430,7 @@ describe('authorization matrix', () => {
       notificationId: notification.id,
       jobId: job.id,
       ruleId: automationRule.id,
+      importId: importRow.id,
       fieldId: field.id,
       viewerId: users.viewer.id,
       candidateEmail: candidate.email,
@@ -442,6 +475,7 @@ describe('authorization matrix', () => {
         data.notificationId,
         data.jobId,
         data.ruleId,
+        data.importId,
         data.fieldId,
       ];
       const swap = (replacement: string) => {
@@ -515,6 +549,8 @@ describe('authorization matrix', () => {
     const covered = new Set([
       ...routes.map((route) => `${route.method} ${route.path}`),
       'post /api/auth/login',
+      'post /api/boards/:boardId/imports',
+      'post /api/imports/:id/start',
       ...documentation.map((suffix) => `get /api/docs${suffix}`),
       'get /api/docs-json',
       'get /api/docs-yaml',

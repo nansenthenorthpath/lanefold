@@ -6,6 +6,7 @@ import { Redis } from 'ioredis';
 import { AccessModule } from './access/access.module';
 import { AutomationCoreModule, AutomationWorkerModule } from './automation/automation.module';
 import { BulkWorkerModule } from './bulk/bulk.module';
+import { ImportsWorkerModule } from './imports/imports.module';
 import { MailModule } from './mail/mail.module';
 import { CommonModule } from './common/common.module';
 import { parseEnv } from './config/env';
@@ -29,6 +30,7 @@ import { SearchModule } from './search/search.module';
     MailModule,
     AutomationCoreModule,
     AutomationWorkerModule,
+    ImportsWorkerModule,
   ],
 })
 class WorkerModule {}

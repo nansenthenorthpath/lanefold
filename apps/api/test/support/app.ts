@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { inject } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { AutomationWorkerModule } from '../../src/automation/automation.module';
+import { ImportsWorkerModule } from '../../src/imports/imports.module';
 import { BulkWorkerModule } from '../../src/bulk/bulk.module';
 import { MailService } from '../../src/mail/mail.service';
 import { configureApp } from '../../src/app.setup';
@@ -24,7 +25,7 @@ export async function createTestApp(
   process.env.DATABASE_URL = databaseUrl;
   process.env.REDIS_URL = inject('redisUrl');
   let builder = Test.createTestingModule({
-    imports: options.worker ? [AppModule, BulkWorkerModule, AutomationWorkerModule] : [AppModule],
+    imports: options.worker ? [AppModule, BulkWorkerModule, AutomationWorkerModule, ImportsWorkerModule] : [AppModule],
     controllers,
   })
     .overrideProvider(PrismaService)
