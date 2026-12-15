@@ -68,3 +68,13 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Lowering a limit.** Setting a WIP limit below the current number of cards is rejected rather than allowed with a column that is "over limit"; it keeps the invariant simple and the counter honest.
 
 **Trade-off.** Composite keys make some joins and the Prisma relations more verbose, and the trigger adds one extra row update to every move. Both are small prices for rules that no code path can bypass.
+
+## 2026-12-15 — Access control as a policy, not controller checks
+
+**Decision.** Roles map to actions in one pure table (`access/board-policy.ts`) and routes declare what they need with `@BoardAccess('card.write', 'card')`. A guard resolves the board from the route (a board, card, column or custom field id), looks up the caller's membership and compares the role with the policy. Controllers contain no role checks, and the same table and membership lookup will gate real-time messages. A user who is not a member gets 403, a missing board or item gets 404, and a malformed id gets 404 without touching the database.
+
+**Strict reading of "viewer changes nothing".** A `VIEWER` also cannot comment or take any action that writes data; reading is the only permission. Editors and owners can comment. Custom fields, board settings, members, automations and imports are owner-only.
+
+**Login.** A wrong password and an unknown e-mail return the same 401 and take about the same time, because the password check always runs (against a throw-away hash for unknown users). Tokens are short-lived JWTs carrying only the user id; membership and role are read from the database on every request, so removing someone from a board takes effect immediately instead of when their token expires.
+
+**Trade-off.** One extra indexed lookup per request for the membership check, in return for no stale roles.
