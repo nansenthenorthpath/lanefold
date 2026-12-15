@@ -19,6 +19,7 @@ import {
   type ColumnCards,
 } from '../board/board-cache';
 import { ChecklistTab } from './ChecklistTab';
+import { CommentsTab } from './CommentsTab';
 import { ConflictDialog } from './ConflictDialog';
 import { DependenciesTab } from './DependenciesTab';
 import { HistoryList } from './HistoryList';
@@ -35,6 +36,7 @@ export function CardPanel({ board, cardId, onClose }: PanelProps) {
   const { t } = useI18n();
   const card = useCard(cardId);
   const ref = useRef<HTMLElement>(null);
+  const opener = useRef<Element | null>(document.activeElement);
 
   useEffect(() => {
     ref.current?.focus();
@@ -44,6 +46,14 @@ export function CardPanel({ board, cardId, onClose }: PanelProps) {
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [onClose]);
+
+  useEffect(
+    () => () => {
+      const target = opener.current;
+      if (target instanceof HTMLElement && target.isConnected) target.focus();
+    },
+    [],
+  );
 
   const missing = card.error instanceof ApiError && [403, 404].includes(card.error.status);
   return (
@@ -80,7 +90,7 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
   const toast = useToast();
   const client = useQueryClient();
   const canEdit = board.role !== 'VIEWER';
-  const [tab, setTab] = useState<'details' | 'checklist' | 'dependencies' | 'history'>('details');
+  const [tab, setTab] = useState<'details' | 'comments' | 'checklist' | 'dependencies' | 'history'>('details');
   const [base, setBase] = useState(card);
   const [conflict, setConflict] = useState<{ theirs: Card; mine: CardPatch } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -176,7 +186,7 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
   return (
     <div className="panel__body">
       <div className="tabs" role="tablist">
-        {(['details', 'checklist', 'dependencies', 'history'] as const).map((name) => (
+        {(['details', 'comments', 'checklist', 'dependencies', 'history'] as const).map((name) => (
           <button
             key={name}
             type="button"
@@ -192,12 +202,15 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
                   ? 'card.history'
                   : name === 'checklist'
                     ? 'checklist.title'
-                    : 'deps.title',
+                    : name === 'comments'
+                      ? 'comments.title'
+                      : 'deps.title',
             )}
           </button>
         ))}
       </div>
 
+      {tab === 'comments' && <CommentsTab board={board} cardId={card.id} canWrite={canEdit} />}
       {tab === 'checklist' && <ChecklistTab card={card} canEdit={canEdit} />}
       {tab === 'dependencies' && <DependenciesTab board={board} card={card} canEdit={canEdit} />}
 

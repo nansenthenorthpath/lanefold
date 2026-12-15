@@ -125,6 +125,11 @@ export function applyBoardEvent(client: QueryClient, event: BoardEvent, hooks: H
     case 'board.deleted':
       hooks.onRevoked();
       break;
+    case 'comment.created':
+    case 'comment.updated':
+    case 'comment.deleted':
+      void client.invalidateQueries({ queryKey: ['comments', data.cardId as string] });
+      break;
     case 'checklist.changed': {
       const card = data.card as Card | null;
       if (card) {

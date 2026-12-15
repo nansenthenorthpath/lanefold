@@ -1201,3 +1201,65 @@ mark {
 .checklist__add .input {
   flex: 1;
 }
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.comments__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.comment {
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+}
+.comment__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.comment__head strong {
+  color: var(--text);
+}
+.comment__edited {
+  font-style: italic;
+}
+.comment__body {
+  margin: var(--space-2) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mention {
+  padding: 0 4px;
+  color: var(--accent-strong);
+  font-weight: 600;
+  background: var(--accent-soft);
+  border-radius: 4px;
+}
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.composer__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.picker__list {
+  top: auto;
+  bottom: calc(100% + 4px);
+  margin: 0;
+}
+.picker__option--active {
+  background: var(--accent-soft);
+}
