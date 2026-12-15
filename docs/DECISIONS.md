@@ -105,16 +105,6 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 
 **Trade-off.** Publishing after commit is not atomic with the commit: if the process dies in between, the event is lost. Clients refetch the board when they reconnect, which covers that gap; an outbox table would close it at the cost of a relay process. Redis being down never fails a request: the publish is logged and skipped.
 
-## 2026-12-15 — Real-time: publish after commit, fan out through Redis
-
-**Decision.** Services never publish directly. Inside a transaction they `emit` events into a sink, and the transaction runner hands the list to the bus only after the commit succeeds, so a rolled-back change (conflict, validation failure, full column) never reaches anyone. The bus publishes to one Redis channel and every api instance subscribes and delivers to its own sockets, which is why a client on instance B sees a change made through instance A; the tests run two instances against one Redis to prove it.
-
-**Echo suppression.** Clients send an `X-Client-Id` header with each request and the same id when connecting. Events carry the origin id and are skipped for sockets with that id, so the tab that made the change does not see it twice, while the same user's other tabs do.
-
-**Authorization.** A socket authenticates with the JWT at connect time and must `board:join` each board, which checks membership and the read permission. Removing a member (or deleting a board) publishes an event that makes every instance take that user's sockets out of the room and send `board:revoked`; later events are not delivered and joining again is refused.
-
-**Trade-off.** Publishing after commit is not atomic with the commit: if the process dies in between, the event is lost. Clients refetch the board when they reconnect, which covers that gap; an outbox table would close it at the cost of a relay process. Redis being down never fails a request: the publish is logged and skipped.
-
 ## 2026-12-15 — Two layers of end-to-end tests after every section
 
 **Decision.** The API suite on a throw-away PostgreSQL and Redis (Testcontainers) checks rules and concurrency in depth. A Playwright suite then drives the built server against the compose database, as a client would: first the HTTP API, and from the interface slices onward the real pages at desktop and phone widths. Both must pass before a section is merged.
@@ -250,3 +240,21 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Session survives a reload.** The access token now lives in `sessionStorage` instead of memory only, so a refresh does not sign the person out; it is still cleared when the tab closes and on any 401. The trade-off is that script running on the page could read it, which is why the content security policy matters.
 
 **Undo.** Moves and archives end with a toast that offers undo for eight seconds and also answers the `Z` key. Permanent deletions are not undoable, so they ask first and name the card.
+
+## Several API instances, presence and shared state
+
+**One Redis channel is the whole multi-instance story.** Every API instance publishes board events to one Redis channel and subscribes to it, then delivers to its own sockets. That is why the Socket.IO Redis adapter is not used: the adapter would route socket messages between instances, while here the event is already carried by the channel, and per-socket echo suppression (by client id) needs the sockets of the local instance anyway. A test starts two Nest applications against the same Postgres and Redis and checks that an event caused on one reaches clients of both exactly once and skips the author. The `scale` compose profile adds a second API container and an nginx edge that balances both (clients use the websocket transport only, so no sticky sessions are needed).
+
+**Presence is two sorted sets per board in Redis.** Members of `view` are `socket|user`, members of `edit` are `socket|user|card`, and the score is an expiry time. A client refreshes its entries every 10 seconds, entries live for 30 seconds, a disconnect removes them immediately, and a sweep every 10 seconds on each instance announces expiry. Because the state sits in Redis, any instance can answer for any board. Presence is announced as a full snapshot (`presence:update`), so a lost message is repaired by the next one. Viewers who cannot write never appear as editors, and a user with two tabs is shown once.
+
+**Undo is client side.** Moves keep a stack of undo actions (the last ten); Ctrl or Cmd plus Z and the bare Z key run the newest one, and Ctrl or Cmd plus Shift plus Z is left alone. An undo is a normal move, so the WIP limit and the dependency rules apply to it. If the card has left the column it was moved to, the undo is skipped with a message; if the server refuses, the toast says why.
+
+**Saved filters are a small table.** A row holds the user, the board, a name and the same query parameters that the address bar uses, validated against a fixed list of keys, at most 30 per user and board, names unique per user and board. Other members get a not found answer for someone else's filter.
+
+**Keyboard dragging announces itself.** The default announcements of the drag library name internal ids, so they are replaced by messages that carry the card title, the column and the position, in the current language, in one live region. A refused drop into a full column is announced and shown as a toast.
+
+## Production hardening
+
+**Limits.** The API sets security headers with Helmet (the documentation page keeps a relaxed content policy), caps JSON bodies at 256 KB, and limits requests per address: 600 a minute overall and 10 sign-in attempts a minute. Counters live in the memory of each instance, so with N replicas the effective limit is N times higher; nginx adds a second limit in front. Every request writes one JSON line with the request id, status and duration.
+
+**Health and shutdown.** `/api/health/live` says the process runs; `/api/health/ready` checks Postgres and Redis and answers 503 while the process drains. On SIGTERM the API turns unready, waits a short grace period so the balancer notices, then closes: the HTTP server stops and queue workers finish the jobs they hold before the process exits. A forced exit follows if that takes more than 30 seconds.
