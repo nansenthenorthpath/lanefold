@@ -1,3 +1,6 @@
+// SQL migrations are the source of truth for the schema. This file mirrors them so the
+// client is typed; constraints, triggers and collations live only in the migrations.
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -5,4 +8,164 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum BoardRole {
+  OWNER
+  EDITOR
+  VIEWER
+
+  @@map("board_role")
+}
+
+enum CardPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+
+  @@map("card_priority")
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  SELECT
+  DATE
+
+  @@map("custom_field_type")
+}
+
+model User {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String        @unique
+  name         String
+  passwordHash String        @map("password_hash")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  memberships  BoardMember[]
+
+  @@map("users")
+}
+
+model Board {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @default(now()) @map("updated_at") @db.Timestamp(6)
+  members      BoardMember[]
+  columns      Column[]
+  labels       Label[]
+  cards        Card[]
+  customFields CustomField[]
+
+  @@map("boards")
+}
+
+model BoardMember {
+  boardId   String    @map("board_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  role      BoardRole
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  board     Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([boardId, userId])
+  @@index([userId])
+  @@map("board_members")
+}
+
+model Column {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId   String   @map("board_id") @db.Uuid
+  name      String
+  position  String
+  wipLimit  Int?     @map("wip_limit")
+  cardCount Int      @default(0) @map("card_count")
+  isDone    Boolean  @default(false) @map("is_done")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards     Card[]
+
+  @@unique([boardId, position])
+  @@unique([id, boardId])
+  @@map("columns")
+}
+
+model Label {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId   String      @map("board_id") @db.Uuid
+  name      String
+  color     String
+  board     Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cardLinks CardLabel[]
+
+  @@unique([id, boardId])
+  @@map("labels")
+}
+
+model Card {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId     String         @map("board_id") @db.Uuid
+  columnId    String?        @map("column_id") @db.Uuid
+  title       String
+  description String         @default("")
+  position    String
+  assigneeId  String?        @map("assignee_id") @db.Uuid
+  priority    CardPriority   @default(MEDIUM)
+  deadline    DateTime?      @db.Timestamptz(6)
+  custom      Json           @default("{}")
+  version     Int            @default(1)
+  archivedAt  DateTime?      @map("archived_at") @db.Timestamptz(6)
+  externalId  String?        @map("external_id")
+  createdBy   String?        @map("created_by") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  board       Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column      Column?        @relation(fields: [columnId, boardId], references: [id, boardId])
+  labels      CardLabel[]
+  activity    CardActivity[]
+
+  @@unique([columnId, position])
+  @@unique([id, boardId])
+  @@map("cards")
+}
+
+model CardLabel {
+  cardId  String @map("card_id") @db.Uuid
+  labelId String @map("label_id") @db.Uuid
+  boardId String @map("board_id") @db.Uuid
+  card    Card   @relation(fields: [cardId, boardId], references: [id, boardId], onDelete: Cascade)
+  label   Label  @relation(fields: [labelId, boardId], references: [id, boardId], onDelete: Cascade)
+
+  @@id([cardId, labelId])
+  @@index([labelId])
+  @@map("card_labels")
+}
+
+model CustomField {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId   String          @map("board_id") @db.Uuid
+  key       String
+  name      String
+  type      CustomFieldType
+  options   Json?
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  board     Board           @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, key])
+  @@map("custom_fields")
+}
+
+model CardActivity {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardId    String   @map("card_id") @db.Uuid
+  boardId   String   @map("board_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  kind      String
+  changes   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  card      Card     @relation(fields: [cardId, boardId], references: [id, boardId], onDelete: Cascade)
+
+  @@index([cardId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("card_activity")
 }
