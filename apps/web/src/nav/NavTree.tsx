@@ -42,14 +42,9 @@ interface Props {
 }
 
 function Keys({ combo }: { combo: string }) {
-  const parts = combo.includes(' ') ? combo.split(' ') : combo.startsWith('⌘') ? ['⌘', combo.slice(1)] : [combo];
   return (
     <span className="nav-item__keys" aria-hidden="true">
-      {parts.map((part, index) => (
-        <kbd key={index} className="keycap">
-          {part}
-        </kbd>
-      ))}
+      {combo}
     </span>
   );
 }

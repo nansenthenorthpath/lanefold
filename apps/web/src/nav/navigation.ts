@@ -15,15 +15,17 @@ export interface NavItem {
 }
 
 export const NAVIGATION: readonly NavItem[] = [
-  { id: 'boards', labelKey: 'nav.boards', icon: LayoutGrid, to: '/', shortcut: 'G B', inSidebar: true, inTabBar: true },
-  { id: 'my-work', labelKey: 'nav.myWork', icon: ListChecks, to: '/my-work', shortcut: 'G M', inSidebar: true, inTabBar: true },
-  { id: 'inbox', labelKey: 'nav.inbox', icon: Inbox, to: '/inbox', badge: 'unread', shortcut: 'G I', inSidebar: true, inTabBar: true },
+  { id: 'boards', labelKey: 'nav.boards', icon: LayoutGrid, to: '/', shortcut: '⌘1', inSidebar: true, inTabBar: true },
+  { id: 'my-work', labelKey: 'nav.myWork', icon: ListChecks, to: '/my-work', shortcut: '⌘2', inSidebar: true, inTabBar: true },
+  { id: 'inbox', labelKey: 'nav.inbox', icon: Inbox, to: '/inbox', badge: 'unread', shortcut: '⌘3', inSidebar: true, inTabBar: true },
   { id: 'search', labelKey: 'nav.search', icon: Search, action: 'palette', shortcut: '⌘K', inSidebar: true, inTabBar: true },
   { id: 'menu', labelKey: 'nav.menu', icon: Menu, action: 'drawer', inSidebar: false, inTabBar: true },
 ];
 
 export const sidebarItems = NAVIGATION.filter((item) => item.inSidebar);
 export const tabBarItems = NAVIGATION.filter((item) => item.inTabBar);
+
+export const MOD_KEYS: Record<string, string> = { '1': '/', '2': '/my-work', '3': '/inbox', ',': '/settings' };
 
 export const GO_KEYS: Record<string, string> = { b: '/', m: '/my-work', i: '/inbox', s: '/settings' };
 
