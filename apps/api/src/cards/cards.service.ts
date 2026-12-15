@@ -8,6 +8,8 @@ import { EventSink } from '../realtime/events';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { assertAssignee, assertColumn, assertLabels } from './card-references';
+import { automationSource } from '../automation/automation-context';
+import { AutomationService } from '../automation/automation.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { recipientsForChange } from '../notifications/notification-rules';
 import { dependencyCounts, NO_DEPENDENCIES } from '../dependencies/dependency-counts';
@@ -19,6 +21,7 @@ interface ActivityRow {
   id: string;
   kind: string;
   actor_id: string | null;
+  source: string | null;
   changes: Record<string, unknown>;
   created_at: Date;
   created_text: string;
@@ -55,6 +58,7 @@ export class CardsService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionRunner,
     private readonly notifications: NotificationsService,
+    private readonly automation: AutomationService,
   ) {}
 
   async get(cardId: string): Promise<CardDto> {
@@ -104,6 +108,12 @@ export class CardsService {
       });
       const result = toCardDto(card, NO_DEPENDENCIES);
       events.emit({ type: 'card.created', boardId, data: { card: result } });
+      await this.automation.collect(tx, events, {
+        boardId,
+        cardId: card.id,
+        cardTitle: card.title,
+        event: { type: 'card.created' },
+      });
       for (const recipient of recipientsForChange({
         actorId,
         assigneeBefore: null,
@@ -208,7 +218,7 @@ export class CardsService {
           boardId,
           actorId,
           kind: 'updated',
-          source: options.source ?? null,
+          source: options.source ?? automationSource() ?? null,
           changes: changes as Prisma.InputJsonObject,
         },
       });
@@ -217,6 +227,12 @@ export class CardsService {
         (await dependencyCounts(tx, [cardId])).get(cardId),
       );
       events.emit({ type: 'card.updated', boardId, data: { card: result } });
+      await this.automation.collect(tx, events, {
+        boardId,
+        cardId,
+        cardTitle: result.title,
+        event: { type: 'card.field_changed', fields: Object.keys(changes) },
+      });
       const fields = Object.keys(changes).filter((field) => field !== 'assigneeId');
       for (const recipient of recipientsForChange({
         actorId,
@@ -257,7 +273,7 @@ export class CardsService {
   async activity(cardId: string, limit: number, cursor: string | undefined): Promise<ActivityPageDto> {
     const after = cursor ? decodeActivityCursor(cursor) : null;
     const rows = await this.prisma.$queryRaw<ActivityRow[]>`
-      SELECT id, kind, actor_id, changes, created_at, created_at::text AS created_text
+      SELECT id, kind, actor_id, source, changes, created_at, created_at::text AS created_text
       FROM card_activity
       WHERE card_id = ${cardId}::uuid
         AND (${after === null}::boolean OR (created_at, id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
@@ -270,6 +286,7 @@ export class CardsService {
         id: row.id,
         kind: row.kind,
         actorId: row.actor_id,
+        source: row.source,
         changes: row.changes,
         createdAt: row.created_at.toISOString(),
       })),

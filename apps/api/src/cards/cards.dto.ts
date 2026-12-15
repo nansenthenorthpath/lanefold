@@ -96,6 +96,8 @@ export class ActivityItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() kind!: string;
   @ApiProperty({ format: 'uuid', nullable: true, type: String }) actorId!: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'For example "bulk" or "automation: <rule name>"' })
+  source!: string | null;
   @ApiProperty({ type: 'object', additionalProperties: true }) changes!: Record<string, unknown>;
   @ApiProperty() createdAt!: string;
 }

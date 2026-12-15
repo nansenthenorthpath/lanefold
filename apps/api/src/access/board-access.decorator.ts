@@ -3,7 +3,8 @@ import { ApiBearerAuth, ApiForbiddenResponse, ApiParam } from '@nestjs/swagger';
 import { BoardAction } from './board-policy';
 import { BoardAccessGuard } from './board-access.guard';
 
-export type BoardSource = 'board' | 'card' | 'column' | 'customField' | 'checklistItem' | 'comment' | 'bulkJob';
+export type BoardSource =
+  'board' | 'card' | 'column' | 'customField' | 'checklistItem' | 'comment' | 'bulkJob' | 'automation';
 
 export interface BoardAccessMeta {
   action: BoardAction;

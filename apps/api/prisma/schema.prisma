@@ -168,6 +168,16 @@ model CustomField {
   @@map("custom_fields")
 }
 
+enum AutomationRunStatus {
+  QUEUED
+  RUNNING
+  SUCCESS
+  FAILED
+  SKIPPED
+
+  @@map("automation_run_status")
+}
+
 enum BulkStatus {
   QUEUED
   RUNNING
@@ -288,4 +298,44 @@ model BulkJobItem {
   @@id([jobId, seq])
   @@index([jobId, status, seq])
   @@map("bulk_job_items")
+}
+
+model AutomationRule {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId    String   @map("board_id") @db.Uuid
+  name       String
+  enabled    Boolean  @default(true)
+  trigger    Json
+  conditions Json     @default("[]")
+  actions    Json
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([boardId])
+  @@map("automation_rules")
+}
+
+model AutomationRun {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ruleId      String?              @map("rule_id") @db.Uuid
+  boardId     String               @map("board_id") @db.Uuid
+  cardId      String?              @map("card_id") @db.Uuid
+  cardTitle   String?              @map("card_title")
+  ruleName    String               @map("rule_name")
+  rule        Json
+  triggerType String               @map("trigger_type")
+  eventKey    String               @map("event_key")
+  depth       Int                  @default(0)
+  status      AutomationRunStatus  @default(QUEUED)
+  attempts    Int                  @default(0)
+  error       String?
+  results     Json                 @default("[]")
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt   DateTime?            @map("started_at") @db.Timestamptz(6)
+  finishedAt  DateTime?            @map("finished_at") @db.Timestamptz(6)
+
+  @@unique([ruleId, eventKey])
+  @@index([boardId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("automation_runs")
 }

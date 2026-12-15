@@ -12,7 +12,9 @@ import { ChecklistModule } from './checklist/checklist.module';
 import { CommentsModule } from './comments/comments.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { LifecycleModule } from './lifecycle/lifecycle.module';
+import { AutomationCoreModule, AutomationModule, AutomationWorkerModule } from './automation/automation.module';
 import { BulkModule, BulkWorkerModule } from './bulk/bulk.module';
+import { MailModule } from './mail/mail.module';
 import { QueueModule } from './queue/queue.module';
 import { DependenciesModule } from './dependencies/dependencies.module';
 import { RealtimeModule, RealtimeServerModule } from './realtime/realtime.module';
@@ -37,7 +39,10 @@ import { PrismaModule } from './prisma/prisma.module';
     LifecycleModule,
     QueueModule,
     BulkModule,
-    ...(process.env.EMBEDDED_WORKER === 'true' ? [BulkWorkerModule] : []),
+    MailModule,
+    AutomationCoreModule,
+    AutomationModule,
+    ...(process.env.EMBEDDED_WORKER === 'true' ? [BulkWorkerModule, AutomationWorkerModule] : []),
   ],
   controllers: [HealthController],
 })

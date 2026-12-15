@@ -4,6 +4,8 @@ import { keyBetween, needsRebalance, spreadKeys } from '../ordering/fractional-i
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { neighbourKeys } from './card-move';
+import { automationSource } from '../automation/automation-context';
+import { AutomationService } from '../automation/automation.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { dependencyCounts, openBlockers } from '../dependencies/dependency-counts';
 import { toCardDto } from './card-mapper';
@@ -22,6 +24,7 @@ export class CardMovesService {
   constructor(
     private readonly transactions: TransactionRunner,
     private readonly notifications: NotificationsService,
+    private readonly automation: AutomationService,
   ) {}
 
   async move(cardId: string, actorId: string | null, dto: MoveCardDto, source?: string): Promise<CardDto> {
@@ -104,7 +107,7 @@ export class CardMovesService {
           boardId: card.boardId,
           actorId,
           kind: 'moved',
-          source: source ?? null,
+          source: source ?? automationSource() ?? null,
           changes: crossing
             ? { columnId: { from: sourceId, to: dto.columnId } }
             : { position: { from: card.position, to: position } },
@@ -130,6 +133,14 @@ export class CardMovesService {
         }
       }
       events.emit({ type: 'card.moved', boardId: card.boardId, data: { card: result, fromColumnId: sourceId } });
+      if (crossing) {
+        await this.automation.collect(tx, events, {
+          boardId: card.boardId,
+          cardId,
+          cardTitle: card.title,
+          event: { type: 'card.moved', columnId: dto.columnId },
+        });
+      }
       if (crossing && card.assigneeId) {
         await this.notifications.notify(tx, events, {
           userId: card.assigneeId,

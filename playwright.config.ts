@@ -38,6 +38,7 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         PORT: String(apiPort),
+        EMBEDDED_WORKER: 'true',
         DATABASE_URL: database,
         REDIS_URL: redis,
         JWT_SECRET: 'playwright-secret-that-is-long-enough',
