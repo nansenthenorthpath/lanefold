@@ -62,15 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() !== 'z' ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.shiftKey ||
-        typing(event.target)
-      )
-        return;
+      if (event.key.toLowerCase() !== 'z' || event.altKey || event.shiftKey || typing(event.target)) return;
       if (document.querySelector('dialog[open]')) return;
       if (undoLast()) event.preventDefault();
     };
@@ -84,11 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {items.map((item) => (
-          <div
-            key={item.id}
-            className={`toast toast--${item.tone}`}
-            role={item.tone === 'error' ? 'alert' : undefined}
-          >
+          <div key={item.id} className={`toast toast--${item.tone}`} role={item.tone === 'error' ? 'alert' : undefined}>
             {item.tone === 'error' && <TriangleAlert size={16} className="toast__icon" aria-hidden="true" />}
             <span className="toast__text">{item.message}</span>
             {item.undo && (

@@ -25,6 +25,7 @@ export interface MoveInput {
   toColumnId: string;
   afterId: string | null | undefined;
   silent?: boolean;
+  undoing?: boolean;
 }
 
 export function useErrorMessage(boardColumns: Column[] = []) {
@@ -85,14 +86,15 @@ export function useMoveCard(boardId: string, columns: Column[], onSettled: () =>
       }
       return snapshot;
     },
-    onError: (error, { card, toColumnId }, snapshot) => {
+    onError: (error, { card, toColumnId, undoing }, snapshot) => {
       const from = card.columnId as string;
       if (snapshot) {
         client.setQueryData(columnKey(from), snapshot.from);
         client.setQueryData(columnKey(toColumnId), snapshot.to);
         client.setQueryData(['board', boardId], snapshot.board);
       }
-      toast.show(message(error, toColumnId), 'error');
+      const reason = message(error, toColumnId);
+      toast.show(undoing ? t('toast.undoFailed', { title: card.title, reason }) : reason, 'error');
     },
     onSuccess: (moved, variables, snapshot) => {
       client.setQueryData<ColumnCards>(columnKey(moved.columnId as string), (data) =>
@@ -101,13 +103,20 @@ export function useMoveCard(boardId: string, columns: Column[], onSettled: () =>
       if (!variables.silent && snapshot) {
         const target = columns.find((column) => column.id === moved.columnId)?.name ?? '';
         toast.show(t('toast.moved', { title: moved.title, column: target }), 'info', {
-          undo: () =>
+          undo: () => {
+            const current = client.getQueryData<ColumnCards>(columnKey(moved.columnId as string));
+            if (current && !flatten(current).some((item) => item.id === moved.id)) {
+              toast.show(t('toast.undoStale', { title: moved.title }), 'error');
+              return;
+            }
             undo.mutate({
               card: moved,
               toColumnId: variables.card.columnId as string,
               afterId: snapshot.previousAfter,
               silent: true,
-            }),
+              undoing: true,
+            });
+          },
         });
       }
       if (moved.blocks > 0) {

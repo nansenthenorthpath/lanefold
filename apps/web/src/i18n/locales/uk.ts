@@ -584,6 +584,8 @@ export const uk: Record<MessageKey, Message> = {
   'import.openBoard': 'Відкрити дошку',
   'notifications.import': 'Імпорт завершено: створено {created}, рядків з помилками {failed}.',
   'toast.undo': 'Скасувати',
+  'toast.undoFailed': 'Не вдалося скасувати переміщення «{title}»: {reason}',
+  'toast.undoStale': '«{title}» змінено після переміщення, тому скасування пропущено.',
   'toast.moved': '«{title}» переміщено в «{column}»',
   'palette.group.cards': 'Картки цієї дошки',
   'offline.banner': 'Немає зʼєднання. Дошка доступна лише для читання, доки воно не повернеться.',

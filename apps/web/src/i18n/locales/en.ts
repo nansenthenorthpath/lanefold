@@ -546,6 +546,8 @@ export const en = {
   'import.openBoard': 'Open the board',
   'notifications.import': 'Import finished: {created} cards created, {failed} rows with errors.',
   'toast.undo': 'Undo',
+  'toast.undoFailed': 'Could not undo the move of «{title}»: {reason}',
+  'toast.undoStale': '«{title}» was changed since the move, so it was not undone.',
   'toast.moved': '“{title}” moved to {column}',
   'palette.group.cards': 'Cards on this board',
   'offline.banner': 'You are offline. The board is read-only until the connection returns.',
