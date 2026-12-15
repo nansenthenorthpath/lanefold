@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/columns/{id}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ColumnCardsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{boardId}/custom-fields": {
         parameters: {
             query?: never;
@@ -241,7 +257,7 @@ export interface paths {
         delete: operations["CustomFieldsController_remove"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["CustomFieldsController_update"];
         trace?: never;
     };
     "/api/boards/{boardId}/cards/search": {
@@ -448,6 +464,13 @@ export interface components {
         };
         ActivityPageDto: {
             items: components["schemas"]["ActivityItemDto"][];
+            /** @description Pass as `cursor` to get the next, older page */
+            nextCursor: string | null;
+        };
+        ColumnCardsDto: {
+            items: components["schemas"]["CardDto"][];
+            /** @description Pass as `cursor` to read the next page */
+            nextCursor: string | null;
         };
         CreateCustomFieldDto: {
             /** @example story_points */
@@ -455,6 +478,11 @@ export interface components {
             name: string;
             /** @enum {string} */
             type: "TEXT" | "NUMBER" | "SELECT" | "DATE";
+            options?: string[];
+        };
+        UpdateCustomFieldDto: {
+            name?: string;
+            /** @description Replaces the options of a SELECT field */
             options?: string[];
         };
         HighlightDto: {
@@ -1021,7 +1049,10 @@ export interface operations {
     };
     CardsController_activity: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -1036,6 +1067,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityPageDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ColumnCardsController_list: {
+        parameters: {
+            query?: {
+                limit?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnCardsDto"];
                 };
             };
             /** @description The user has no access to this board or the role is too low */
@@ -1095,6 +1157,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomFieldsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomFieldDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldDto"];
+                };
             };
             /** @description The user has no access to this board or the role is too low */
             403: {
