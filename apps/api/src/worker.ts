@@ -3,6 +3,7 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { Redis } from 'ioredis';
+import { installGracefulShutdown } from './common/graceful-shutdown';
 import { AccessModule } from './access/access.module';
 import { AutomationCoreModule, AutomationWorkerModule } from './automation/automation.module';
 import { BulkWorkerModule } from './bulk/bulk.module';
@@ -40,19 +41,14 @@ class WorkerModule {}
 async function bootstrap(): Promise<void> {
   const logger = new Logger('worker');
   const app = await NestFactory.createApplicationContext(WorkerModule);
-  app.enableShutdownHooks();
 
   const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: null });
   redis.on('error', (error: Error) => logger.warn(`Redis: ${error.message}`));
   await redis.ping();
+  redis.disconnect();
   logger.log('Worker started and connected to Redis (queue processors are registered per feature)');
 
-  const shutdown = async (): Promise<void> => {
-    redis.disconnect();
-    await app.close();
-  };
-  process.once('SIGTERM', () => void shutdown());
-  process.once('SIGINT', () => void shutdown());
+  installGracefulShutdown(app, 'worker');
 }
 
 void bootstrap();

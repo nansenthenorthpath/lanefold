@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser } from './auth-user';
@@ -11,6 +12,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @Throttle({ default: { limit: () => Number(process.env.LOGIN_LIMIT_PER_MINUTE ?? 10), ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
   @ApiOkResponse({ type: LoginResponseDto })
