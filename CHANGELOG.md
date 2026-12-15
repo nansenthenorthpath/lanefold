@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes are listed here. The format follows Keep a Changelog and the project uses semantic versioning.
+
+## [1.0.0] - 2026-12-15
+
+First release.
+
+### Added
+
+- Boards with columns, WIP limits that cannot be exceeded even under concurrent moves, and cards with priority, deadline, assignee, labels and typed custom fields.
+- Drag and drop with fractional ordering, optimistic updates that roll back, keyboard dragging with screen reader announcements, undo of moves with Ctrl or Cmd plus Z.
+- Optimistic locking for card edits with a conflict dialog that lets the person choose.
+- Full-text search in Ukrainian and English with typo tolerance, filters, live facet counters, stable pagination, saved filters per user and board.
+- Dependencies between cards with cycle detection, checklists, comments with mentions, grouped notifications and an inbox.
+- Automations with durable, exactly-once runs, a depth limit and a deadline trigger that fires once for the latest value.
+- Bulk actions with an exact report, CSV import (50,000 rows, resumable, exact error report) and export.
+- Daily e-mail digest at 09:00 local time, correct on daylight saving days.
+- Real-time updates that work across several API instances, and presence (who views the board, who edits a card).
+- Interface in Ukrainian and English, light and dark themes, phone layout.
+- Production readiness: security headers, rate limits, request limits, JSON request logs, readiness probe, graceful shutdown that lets jobs finish, non-root containers with health checks, backup and restore scripts, CI and dependency update configuration.
