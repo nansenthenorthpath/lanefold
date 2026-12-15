@@ -58,3 +58,13 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 - **TypeScript 5.9** is pinned. TypeScript 7 has no JavaScript compiler API, which `openapi-typescript` needs.
 - **Nest needs `emitDecoratorMetadata`**, which `tsx`/esbuild does not emit; the API is built and run with `tsc` (dev uses `tsc --watch`). Tests that boot Nest will use an SWC-based Vitest plugin.
 - **Docker:** one Node image runs `api`, `worker` and `migrate` with different commands.
+
+## 2026-12-15 — Core schema: integrity in the database
+
+**Decision.** The schema is hand-written SQL in migrations; `schema.prisma` only mirrors it so the client is typed. Same-board integrity is enforced with composite foreign keys: a card's column, assignee and labels must belong to the card's board, because `(id, board_id)` is unique on columns, labels and cards and the card carries its own `board_id`. A card's assignee must be a member of the board (`board_members`), and removing a member clears the assignee instead of blocking the removal. There is exactly one `OWNER` per board (partial unique index) and no separate owner column. `columns.card_count` is kept by a trigger on `cards`, and `CHECK (card_count <= wip_limit)` makes the WIP limit a database rule: even code that forgets to check cannot exceed it. Positions use the `"C"` collation so ordering is bytewise and identical everywhere.
+
+**Archived cards.** An archived card keeps its `column_id` and stops counting toward the limit. If its column is later deleted the foreign key sets `column_id` to null, which is allowed only while the card is archived (`cards_column_unless_archived`). Deleting a column that still has active cards therefore fails in the database, and the API turns that into a clear 422.
+
+**Lowering a limit.** Setting a WIP limit below the current number of cards is rejected rather than allowed with a column that is "over limit"; it keeps the invariant simple and the counter honest.
+
+**Trade-off.** Composite keys make some joins and the Prisma relations more verbose, and the trigger adds one extra row update to every move. Both are small prices for rules that no code path can bypass.

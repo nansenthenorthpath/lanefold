@@ -8,11 +8,12 @@
     "start:worker": "node dist/worker.js",
     "start:dev": "tsc -p tsconfig.build.json && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch dist/main.js)",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
     "openapi": "tsc -p tsconfig.build.json && node dist/openapi.js",
     "prisma:generate": "prisma generate",
     "migrate": "prisma migrate deploy",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "test:e2e": "vitest run --project e2e"
   },
   "dependencies": {
     "@lanefold/shared": "workspace:*",
@@ -45,6 +46,7 @@
     "@types/supertest": "^7.2.1",
     "prisma": "6.19.3",
     "supertest": "^7.3.2",
+    "testcontainers": "^12.2.2",
     "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "unplugin-swc": "^2.0.0",
