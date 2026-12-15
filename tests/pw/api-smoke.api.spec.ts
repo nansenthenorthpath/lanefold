@@ -32,7 +32,9 @@ test.describe('API through the running server', () => {
     const headers = await login(request, OWNER);
     const boards = (await (await request.get('/api/boards', { headers })).json()) as { id: string; name: string }[];
     expect(boards.length).toBeGreaterThanOrEqual(1);
-    const detail = await request.get(`/api/boards/${boards[0]?.id}`, { headers });
+    const detail = await request.get(`/api/boards/${boards.find((item) => item.name === 'Product roadmap')?.id}`, {
+      headers,
+    });
     expect(detail.status()).toBe(200);
     const body = (await detail.json()) as { columns: unknown[]; members: unknown[] };
     expect(body.columns.length).toBeGreaterThan(0);
@@ -41,8 +43,10 @@ test.describe('API through the running server', () => {
 
   test('creates, edits, moves and deletes a card end to end', async ({ request }) => {
     const headers = await login(request, OWNER);
-    const boards = (await (await request.get('/api/boards', { headers })).json()) as { id: string }[];
-    const board = (await (await request.get(`/api/boards/${boards[0]?.id}`, { headers })).json()) as {
+    const boards = (await (await request.get('/api/boards', { headers })).json()) as { id: string; name: string }[];
+    const board = (await (
+      await request.get(`/api/boards/${boards.find((item) => item.name === 'Product roadmap')?.id}`, { headers })
+    ).json()) as {
       id: string;
       columns: { id: string; wipLimit: number | null; cardCount: number }[];
     };
