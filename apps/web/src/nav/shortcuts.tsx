@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GO_KEYS } from './navigation';
+import { GO_KEYS, MOD_KEYS } from './navigation';
 
 interface Handlers {
   togglePalette: () => void;
@@ -25,6 +25,13 @@ export function useGlobalShortcuts({ togglePalette, toggleSidebar, openHelp }: H
         togglePalette();
         return;
       }
+      const modTarget =
+        (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey ? MOD_KEYS[event.key] : undefined;
+      if (modTarget) {
+        event.preventDefault();
+        navigate(modTarget);
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
       if (pending.current !== null) {
         window.clearTimeout(pending.current);
@@ -38,7 +45,8 @@ export function useGlobalShortcuts({ togglePalette, toggleSidebar, openHelp }: H
       }
       if (event.key === '[') toggleSidebar();
       else if (event.key === '?') openHelp();
-      else if (event.key.toLowerCase() === 'g') pending.current = window.setTimeout(() => (pending.current = null), 1200);
+      else if (event.key.toLowerCase() === 'g')
+        pending.current = window.setTimeout(() => (pending.current = null), 1200);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -11,16 +11,22 @@ import { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { EVENTS_CHANNEL, PublishedEvent } from './events';
+import { PresenceService } from './presence.service';
+import { RealtimeBus } from './realtime-bus';
 
 type Ack = (result: { ok: boolean; code?: string }) => void;
 
 const room = (boardId: string) => `board:${boardId}`;
+const SWEEP_MS = 10_000;
 
 @Injectable()
 export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(RealtimeServer.name);
   private io?: Server;
   private subscriber?: Redis;
+  private sweeper?: NodeJS.Timeout;
+  private closing = false;
+  private readonly lastSeen = new Map<string, string>();
 
   constructor(
     private readonly adapterHost: HttpAdapterHost,
@@ -29,6 +35,8 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly membership: MembershipService,
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly presence: PresenceService,
+    private readonly bus: RealtimeBus,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -45,9 +53,12 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
     this.subscriber = this.redis.subscriber();
     void this.subscriber.subscribe(EVENTS_CHANNEL);
     this.subscriber.on('message', (_channel, raw) => void this.deliver(raw));
+    this.sweeper = setInterval(() => void this.safely(() => this.sweep()), SWEEP_MS);
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.closing = true;
+    clearInterval(this.sweeper);
     this.subscriber?.disconnect();
     await this.io?.close();
   }
@@ -70,8 +81,76 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
     socket.on('board:join', (payload: unknown, ack?: Ack) => void this.join(socket, payload, ack));
     socket.on('board:leave', (payload: unknown) => {
       const boardId = (payload as { boardId?: unknown } | null)?.boardId;
-      if (typeof boardId === 'string') void socket.leave(room(boardId));
+      if (typeof boardId === 'string') void this.safely(() => this.leave(socket, boardId));
     });
+    socket.on('presence:heartbeat', () => void this.safely(() => this.beat(socket)));
+    socket.on('presence:editing', (payload: unknown) => void this.safely(() => this.editing(socket, payload)));
+    socket.on('disconnecting', () => void this.safely(() => this.dropAll(socket)));
+  }
+
+  private async safely(task: () => Promise<void>): Promise<void> {
+    if (this.closing) return;
+    try {
+      await task();
+    } catch (error) {
+      this.logger.warn(`Presence update failed: ${String(error)}`);
+    }
+  }
+
+  private boardsOf(socket: Socket): string[] {
+    return [...socket.rooms].filter((name) => name.startsWith('board:')).map((name) => name.slice(6));
+  }
+
+  private async leave(socket: Socket, boardId: string): Promise<void> {
+    await socket.leave(room(boardId));
+    await this.presence.leave(boardId, socket.id, socket.data.userId as string);
+    await this.announce(boardId);
+  }
+
+  private async dropAll(socket: Socket): Promise<void> {
+    const userId = socket.data.userId as string;
+    for (const boardId of this.boardsOf(socket)) {
+      await this.presence.leave(boardId, socket.id, userId);
+      await this.announce(boardId);
+    }
+  }
+
+  private async beat(socket: Socket): Promise<void> {
+    for (const boardId of this.boardsOf(socket)) {
+      await this.presence.heartbeat(boardId, socket.id, socket.data.userId as string);
+    }
+  }
+
+  private async editing(socket: Socket, payload: unknown): Promise<void> {
+    const { boardId, cardId } = (payload ?? {}) as { boardId?: unknown; cardId?: unknown };
+    if (typeof boardId !== 'string' || !socket.rooms.has(room(boardId))) return;
+    const userId = socket.data.userId as string;
+    if (typeof cardId === 'string' && isUUID(cardId)) {
+      const role = await this.membership.roleOf(userId, boardId);
+      if (!role || !can(role, 'card.write')) return;
+      const card = await this.prisma.card.findFirst({ where: { id: cardId, boardId }, select: { id: true } });
+      if (!card) return;
+      await this.presence.startEditing(boardId, cardId, socket.id, userId);
+    } else {
+      await this.presence.stopEditing(boardId, socket.id, userId);
+    }
+    await this.announce(boardId);
+  }
+
+  private async announce(boardId: string): Promise<void> {
+    const snapshot = await this.presence.snapshot(boardId);
+    this.lastSeen.set(boardId, JSON.stringify(snapshot));
+    await this.bus.publish([{ type: 'presence.changed', boardId, data: { ...snapshot } }]);
+  }
+
+  private async sweep(): Promise<void> {
+    if (!this.io) return;
+    for (const name of this.io.sockets.adapter.rooms.keys()) {
+      if (!name.startsWith('board:')) continue;
+      const boardId = name.slice(6);
+      const snapshot = await this.presence.snapshot(boardId);
+      if (JSON.stringify(snapshot) !== this.lastSeen.get(boardId)) await this.announce(boardId);
+    }
   }
 
   private async join(socket: Socket, payload: unknown, ack?: Ack): Promise<void> {
@@ -84,6 +163,10 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
     if (!role || !can(role, 'board.read')) return reply({ ok: false, code: 'FORBIDDEN' });
     await socket.join(room(boardId));
     reply({ ok: true });
+    await this.safely(async () => {
+      await this.presence.join(boardId, socket.id, socket.data.userId as string);
+      await this.announce(boardId);
+    });
   }
 
   private async deliver(raw: string): Promise<void> {
@@ -99,6 +182,11 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
       this.io
         .to(`user:${event.userId}`)
         .emit('user:event', { type: event.type, boardId: event.boardId, data: event.data, at: event.at });
+      return;
+    }
+    if (event.type === 'presence.changed') {
+      this.lastSeen.set(event.boardId, JSON.stringify(event.data));
+      this.io.to(room(event.boardId)).emit('presence:update', { boardId: event.boardId, ...event.data });
       return;
     }
     const roomName = room(event.boardId);

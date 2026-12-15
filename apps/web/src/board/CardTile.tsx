@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/i18n';
 import { Avatar } from '../ui/Avatar';
 import type { BoardDetail, Card } from './board-cache';
 import { CARD_HEIGHT } from './constants';
+import { useCardEditors } from './presence';
 
 interface TileProps {
   card: Card;
@@ -23,6 +24,7 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
   const deadline = card.deadline ? new Date(card.deadline) : null;
   const overdue = deadline !== null && deadline.getTime() < Date.now();
   const priority = t(`priority.${card.priority}`);
+  const editors = useCardEditors(board.id, card.id);
 
   return (
     <article
@@ -44,6 +46,17 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
       }}
     >
       <h3 className="ct__title">{card.title}</h3>
+      {editors.length > 0 && !overlay && (
+        <span
+          className="ct__editing"
+          title={t('presence.editingCard', { name: editors.map((user) => user.name).join(', ') })}
+        >
+          <span className="ct__editing-dot" aria-hidden="true" />
+          <span className="visually-hidden">
+            {t('presence.editingCard', { name: editors.map((user) => user.name).join(', ') })}
+          </span>
+        </span>
+      )}
       <div className="ct__meta">
         {(card.priority === 'HIGH' || card.priority === 'URGENT') && (
           <span className={`ct__prio ct__prio--${card.priority.toLowerCase()}`} title={priority}>
@@ -63,7 +76,10 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
           </span>
         )}
         {card.checklistTotal > 0 && (
-          <span className={`ct__stat num${card.checklistDone === card.checklistTotal ? ' is-done' : ''}`} title={t('checklist.progress', { done: card.checklistDone, total: card.checklistTotal })}>
+          <span
+            className={`ct__stat num${card.checklistDone === card.checklistTotal ? ' is-done' : ''}`}
+            title={t('checklist.progress', { done: card.checklistDone, total: card.checklistTotal })}
+          >
             <ListChecks size={12} aria-hidden="true" />
             {card.checklistDone}/{card.checklistTotal}
             <span className="visually-hidden">{t('checklist.title')}</span>
@@ -76,7 +92,11 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
             <span className="visually-hidden">{t('card.blockedBy', { count: card.openBlockers })}</span>
           </span>
         )}
-        {assignee ? <Avatar name={assignee.name} seed={assignee.userId} size={20} /> : <span className="ct__nobody" title={t('card.unassigned')} />}
+        {assignee ? (
+          <Avatar name={assignee.name} seed={assignee.userId} size={20} />
+        ) : (
+          <span className="ct__nobody" title={t('card.unassigned')} />
+        )}
       </div>
     </article>
   );

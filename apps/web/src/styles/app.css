@@ -108,7 +108,7 @@ dialog.dialog::backdrop {
 
 .results {
   position: relative;
-  height: calc(100vh - 270px);
+  height: calc(100vh - 120px);
   min-height: 320px;
   overflow-y: auto;
   background: var(--surface);

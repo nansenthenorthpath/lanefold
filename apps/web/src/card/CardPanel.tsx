@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, unwrap, unwrapEmpty } from '../api/client';
 import { ApiError } from '../api/errors';
+import { useCardEditors, useReportEditing } from '../board/presence';
 import { Dialog } from '../components/Dialog';
 import { Skeleton } from '../components/Skeleton';
 import { useToast } from '../components/Toast';
@@ -102,6 +103,8 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
   const [conflict, setConflict] = useState<{ theirs: Card; mine: CardPatch } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const activity = useCardActivity(card.id, tab === 'history');
+  useReportEditing(board.id, card.id, canEdit);
+  const editors = useCardEditors(board.id, card.id);
 
   const schema = z.object({
     title: z.string().trim().min(1, t('validation.nameRequired')).max(300, t('validation.nameTooLong')),
@@ -253,6 +256,11 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
       </Glass>
 
       <div className="panel__scroll">
+        {editors.length > 0 && (
+          <p className="presence-note" role="status">
+            {t('presence.editingCard', { name: editors.map((user) => user.name).join(', ') })}
+          </p>
+        )}
         {tab === 'comments' && <CommentsTab board={board} cardId={card.id} canWrite={canEdit} />}
         {tab === 'checklist' && <ChecklistTab card={card} canEdit={canEdit} />}
         {tab === 'dependencies' && <DependenciesTab board={board} card={card} canEdit={canEdit} />}

@@ -96,8 +96,7 @@ test.describe('design system and navigation', () => {
     await page.keyboard.press('[');
     await expect.poll(async () => (await sidebar.boundingBox())?.width ?? 0).toBeGreaterThan(200);
 
-    await page.keyboard.press('g');
-    await page.keyboard.press('i');
+    await page.keyboard.press('Control+3');
     await expect(page).toHaveURL(/\/inbox$/);
     await page.keyboard.press('?');
     await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();

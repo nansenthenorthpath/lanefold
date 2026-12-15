@@ -20,7 +20,9 @@ import { activeCount, type SearchState } from '../search/search-state';
 import { Glass } from '../ui/Glass';
 import { useIsPhone } from '../ui/hooks';
 import { Popover } from '../ui/Popover';
+import { Avatar } from '../ui/Avatar';
 import { isFull, type BoardDetail } from './board-cache';
+import { useOtherViewers } from './presence';
 
 interface Props {
   board: BoardDetail;
@@ -61,6 +63,7 @@ export function BoardToolbar({
     return () => window.clearTimeout(timer);
   }, [draft, onChange]);
 
+  const viewers = useOtherViewers(board.id);
   const count = activeCount(state);
   const atLimit = board.columns.filter(isFull).length;
 
@@ -192,6 +195,17 @@ export function BoardToolbar({
         )}
         {filterButton}
         <span className="toolbar-spacer" />
+        {viewers.length > 0 && (
+          <ul className="presence" aria-label={t('presence.viewing', { count: viewers.length })}>
+            {viewers.slice(0, 4).map((viewer) => (
+              <li key={viewer.userId} title={viewer.name}>
+                <Avatar name={viewer.name} seed={viewer.userId} size={24} />
+                <span className="visually-hidden">{viewer.name}</span>
+              </li>
+            ))}
+            {viewers.length > 4 && <li className="presence__more num">+{viewers.length - 4}</li>}
+          </ul>
+        )}
         {!phone && atLimit > 0 && (
           <span className="wip-chip" title={t('board.wipSummaryHint')}>
             <span className="wip-dot" aria-hidden="true" />
