@@ -681,3 +681,214 @@ dialog.dialog::backdrop {
 .toast--error {
   border-left-color: var(--danger);
 }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 260px;
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.searchbox:focus-within {
+  box-shadow: var(--focus);
+  border-color: var(--accent);
+}
+.searchbox__input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.btn--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 0;
+  cursor: pointer;
+}
+.segmented button[aria-pressed='true'] {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+.badge--muted {
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+}
+
+.board-layout {
+  display: block;
+}
+.board-layout--facets {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.board-main {
+  min-width: 0;
+}
+.facets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: calc(100vh - 230px);
+  min-height: 200px;
+  overflow-y: auto;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.facet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.facet legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.facet__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.facet__row--empty {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+.facet__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.facet__count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.facet__range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.facet__range .input {
+  width: 100%;
+  min-height: 34px;
+}
+
+.results-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.results__total {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.results {
+  position: relative;
+  height: calc(100vh - 270px);
+  min-height: 320px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.result {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.result__title {
+  margin: 0;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result__snippet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+mark {
+  padding: 0 1px;
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 3px;
+}
+
+@media (max-width: 860px) {
+  .board-layout--facets {
+    grid-template-columns: 1fr;
+  }
+  .facets {
+    max-height: 360px;
+  }
+  .segmented button span {
+    display: none;
+  }
+}
