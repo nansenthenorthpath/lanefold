@@ -121,7 +121,9 @@ export class ImportsService {
   async get(importId: string): Promise<ImportDto> {
     const row = await this.prisma.import.findUnique({ where: { id: importId } });
     if (!row) throw new AppException(404, 'NOT_FOUND', 'The import was not found');
-    return toDto(row);
+    if (row.status !== 'UPLOADED') return toDto(row);
+    const { preview } = await readHeaderAndPreview(row.path, 20).catch(() => ({ preview: [] as string[][] }));
+    return toDto(row, preview);
   }
 
   async start(importId: string, body: unknown): Promise<ImportDto> {

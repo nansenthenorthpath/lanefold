@@ -10,6 +10,7 @@ import { Dialog } from '../components/Dialog';
 import { Skeleton } from '../components/Skeleton';
 import { useToast } from '../components/Toast';
 import { useI18n } from '../i18n/i18n';
+import { Glass } from '../ui/Glass';
 import {
   adjustCount,
   patchCard,
@@ -60,9 +61,14 @@ export function CardPanel({ board, cardId, onClose }: PanelProps) {
     <>
       <div className="panel-backdrop" onClick={onClose} aria-hidden="true" />
       <aside ref={ref} className="panel" tabIndex={-1} role="complementary" aria-label={t('card.panelLabel')}>
-        <button type="button" className="icon-btn panel__close" onClick={onClose} aria-label={t('card.close')}>
-          <X size={18} aria-hidden="true" />
-        </button>
+        {!card.data && (
+          <Glass as="div" size="sm" className="panel__bar">
+            <span className="panel__spacer" />
+            <button type="button" className="icon-btn" onClick={onClose} aria-label={t('card.close')}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </Glass>
+        )}
         {card.isPending && (
           <div className="panel__body" role="status" aria-label={t('common.loading')}>
             <Skeleton width="70%" height={24} />
@@ -212,220 +218,227 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
 
   return (
     <div className="panel__body">
-      <div className="tabs" role="tablist">
-        {(['details', 'comments', 'checklist', 'dependencies', 'history'] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={tab === name}
-            className="tabs__tab"
-            onClick={() => setTab(name)}
-          >
-            {t(
-              name === 'details'
-                ? 'card.details'
-                : name === 'history'
-                  ? 'card.history'
-                  : name === 'checklist'
-                    ? 'checklist.title'
-                    : name === 'comments'
-                      ? 'comments.title'
-                      : 'deps.title',
-            )}
-          </button>
-        ))}
-      </div>
+      <Glass as="div" size="sm" className="panel__bar">
+        <div className="tabs" role="tablist">
+          {(['details', 'comments', 'checklist', 'dependencies', 'history'] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={tab === name}
+              className="tabs__tab"
+              onClick={() => setTab(name)}
+            >
+              {t(
+                name === 'details'
+                  ? 'card.details'
+                  : name === 'history'
+                    ? 'card.history'
+                    : name === 'checklist'
+                      ? 'checklist.title'
+                      : name === 'comments'
+                        ? 'comments.title'
+                        : 'deps.title',
+              )}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('card.close')}>
+          <X size={18} aria-hidden="true" />
+        </button>
+      </Glass>
 
-      {tab === 'comments' && <CommentsTab board={board} cardId={card.id} canWrite={canEdit} />}
-      {tab === 'checklist' && <ChecklistTab card={card} canEdit={canEdit} />}
-      {tab === 'dependencies' && <DependenciesTab board={board} card={card} canEdit={canEdit} />}
+      <div className="panel__scroll">
+        {tab === 'comments' && <CommentsTab board={board} cardId={card.id} canWrite={canEdit} />}
+        {tab === 'checklist' && <ChecklistTab card={card} canEdit={canEdit} />}
+        {tab === 'dependencies' && <DependenciesTab board={board} card={card} canEdit={canEdit} />}
 
-      {tab === 'history' && (
-        <HistoryList
-          board={board}
-          items={activity.data?.pages.flatMap((page) => page.items) ?? []}
-          hasMore={!!activity.hasNextPage}
-          loadingMore={activity.isFetchingNextPage}
-          onLoadMore={() => void activity.fetchNextPage()}
-        />
-      )}
+        {tab === 'history' && (
+          <HistoryList
+            board={board}
+            items={activity.data?.pages.flatMap((page) => page.items) ?? []}
+            hasMore={!!activity.hasNextPage}
+            loadingMore={activity.isFetchingNextPage}
+            onLoadMore={() => void activity.fetchNextPage()}
+          />
+        )}
 
-      {tab === 'details' && (
-        <form onSubmit={submit} noValidate className="panel__form">
-          {!writer && <p className="hint">{t('card.readOnly')}</p>}
-          {writer && card.archivedAt && <p className="hint">{t('card.archivedNotice')}</p>}
-          {remote && dirty && (
-            <div className="form-alert" role="alert">
-              <AlertTriangle size={16} aria-hidden="true" /> {t('card.changedRemotely')}{' '}
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => {
-                  setBase(card);
-                  form.reset(toFormValues(card, board));
-                }}
-              >
-                {t('card.showTheirs')}
-              </button>
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor="card-title">{t('card.fieldTitle')}</label>
-            <input
-              id="card-title"
-              className="input"
-              disabled={!canEdit}
-              aria-invalid={errors.title ? 'true' : 'false'}
-              {...form.register('title')}
-            />
-            <span className="field__error">{errors.title?.message}</span>
-          </div>
-          <div className="field">
-            <label htmlFor="card-description">{t('card.description')}</label>
-            <textarea
-              id="card-description"
-              className="input input--area"
-              rows={5}
-              disabled={!canEdit}
-              {...form.register('description')}
-            />
-          </div>
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="card-priority">{t('card.priority')}</label>
-              <select id="card-priority" className="select" disabled={!canEdit} {...form.register('priority')}>
-                {(['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const).map((value) => (
-                  <option key={value} value={value}>
-                    {t(`priority.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="card-assignee">{t('card.assignee')}</label>
-              <select id="card-assignee" className="select" disabled={!canEdit} {...form.register('assigneeId')}>
-                <option value="">{t('card.unassigned')}</option>
-                {board.members.map((member) => (
-                  <option key={member.userId} value={member.userId}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="card-deadline">{t('card.deadline')}</label>
-            <input
-              id="card-deadline"
-              type="datetime-local"
-              className="input"
-              disabled={!canEdit}
-              {...form.register('deadline')}
-            />
-          </div>
-          {board.labels.length > 0 && (
-            <fieldset className="facet">
-              <legend>{t('card.labels')}</legend>
-              <div className="chips">
-                {board.labels.map((label) => {
-                  const on = labelIds.includes(label.id);
-                  return (
-                    <label
-                      key={label.id}
-                      className={`chip${on ? ' chip--on' : ''}`}
-                      style={{ borderColor: label.color }}
-                    >
-                      <input
-                        type="checkbox"
-                        className="visually-hidden"
-                        checked={on}
-                        disabled={!canEdit}
-                        onChange={() =>
-                          form.setValue(
-                            'labelIds',
-                            on ? labelIds.filter((id) => id !== label.id) : [...labelIds, label.id],
-                            { shouldDirty: true },
-                          )
-                        }
-                      />
-                      <span className="tile__dot" style={{ background: label.color }} />
-                      {label.name}
-                    </label>
-                  );
-                })}
+        {tab === 'details' && (
+          <form onSubmit={submit} noValidate className="panel__form">
+            {!writer && <p className="hint">{t('card.readOnly')}</p>}
+            {writer && card.archivedAt && <p className="hint">{t('card.archivedNotice')}</p>}
+            {remote && dirty && (
+              <div className="form-alert" role="alert">
+                <AlertTriangle size={16} aria-hidden="true" /> {t('card.changedRemotely')}{' '}
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    setBase(card);
+                    form.reset(toFormValues(card, board));
+                  }}
+                >
+                  {t('card.showTheirs')}
+                </button>
               </div>
-            </fieldset>
-          )}
-          {board.customFields.length > 0 && (
-            <fieldset className="facet">
-              <legend>{t('card.customFields')}</legend>
-              {board.customFields.map((field) => (
-                <div className="field" key={field.id}>
-                  <label htmlFor={`cf-${field.key}`}>{field.name}</label>
-                  {field.type === 'SELECT' ? (
-                    <select
-                      id={`cf-${field.key}`}
-                      className="select"
-                      disabled={!canEdit}
-                      {...form.register(`custom.${field.key}`)}
-                    >
-                      <option value="">{t('card.pickNone')}</option>
-                      {(field.options ?? []).map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id={`cf-${field.key}`}
-                      className="input"
-                      type={field.type === 'NUMBER' ? 'number' : field.type === 'DATE' ? 'date' : 'text'}
-                      step={field.type === 'NUMBER' ? 'any' : undefined}
-                      disabled={!canEdit}
-                      {...form.register(`custom.${field.key}`)}
-                    />
-                  )}
-                </div>
-              ))}
-            </fieldset>
-          )}
-          {writer && (
-            <div className="panel__actions">
-              <button
-                type="button"
-                className="btn"
-                disabled={lifecycle.isPending}
-                onClick={() => lifecycle.mutate(card.archivedAt ? 'restore' : 'archive')}
-              >
-                {card.archivedAt ? (
-                  <ArchiveRestore size={16} aria-hidden="true" />
-                ) : (
-                  <Archive size={16} aria-hidden="true" />
-                )}
-                <span>{card.archivedAt ? t('card.restore') : t('card.archive')}</span>
-              </button>
-              <button type="button" className="btn btn--danger" onClick={() => setConfirmDelete(true)}>
-                <Trash2 size={16} aria-hidden="true" />
-                <span>{t('card.delete')}</span>
-              </button>
-              <span className="topbar__spacer" />
-              <button
-                type="button"
-                className="btn"
-                disabled={!dirty}
-                onClick={() => form.reset(toFormValues(base, board))}
-              >
-                {t('card.discard')}
-              </button>
-              <button type="submit" className="btn btn--primary" disabled={!dirty || save.isPending}>
-                {save.isPending ? t('card.saving') : t('card.save')}
-              </button>
+            )}
+            <div className="field">
+              <label htmlFor="card-title">{t('card.fieldTitle')}</label>
+              <input
+                id="card-title"
+                className="input"
+                disabled={!canEdit}
+                aria-invalid={errors.title ? 'true' : 'false'}
+                {...form.register('title')}
+              />
+              <span className="field__error">{errors.title?.message}</span>
             </div>
-          )}
-        </form>
-      )}
+            <div className="field">
+              <label htmlFor="card-description">{t('card.description')}</label>
+              <textarea
+                id="card-description"
+                className="input input--area"
+                rows={5}
+                disabled={!canEdit}
+                {...form.register('description')}
+              />
+            </div>
+            <div className="field-row">
+              <div className="field">
+                <label htmlFor="card-priority">{t('card.priority')}</label>
+                <select id="card-priority" className="select" disabled={!canEdit} {...form.register('priority')}>
+                  {(['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const).map((value) => (
+                    <option key={value} value={value}>
+                      {t(`priority.${value}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="card-assignee">{t('card.assignee')}</label>
+                <select id="card-assignee" className="select" disabled={!canEdit} {...form.register('assigneeId')}>
+                  <option value="">{t('card.unassigned')}</option>
+                  {board.members.map((member) => (
+                    <option key={member.userId} value={member.userId}>
+                      {member.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="card-deadline">{t('card.deadline')}</label>
+              <input
+                id="card-deadline"
+                type="datetime-local"
+                className="input"
+                disabled={!canEdit}
+                {...form.register('deadline')}
+              />
+            </div>
+            {board.labels.length > 0 && (
+              <fieldset className="facet">
+                <legend>{t('card.labels')}</legend>
+                <div className="chips">
+                  {board.labels.map((label) => {
+                    const on = labelIds.includes(label.id);
+                    return (
+                      <label
+                        key={label.id}
+                        className={`chip${on ? ' chip--on' : ''}`}
+                        style={{ borderColor: label.color }}
+                      >
+                        <input
+                          type="checkbox"
+                          className="visually-hidden"
+                          checked={on}
+                          disabled={!canEdit}
+                          onChange={() =>
+                            form.setValue(
+                              'labelIds',
+                              on ? labelIds.filter((id) => id !== label.id) : [...labelIds, label.id],
+                              { shouldDirty: true },
+                            )
+                          }
+                        />
+                        <span className="ct__dot" style={{ background: label.color }} />
+                        {label.name}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+            {board.customFields.length > 0 && (
+              <fieldset className="facet">
+                <legend>{t('card.customFields')}</legend>
+                {board.customFields.map((field) => (
+                  <div className="field" key={field.id}>
+                    <label htmlFor={`cf-${field.key}`}>{field.name}</label>
+                    {field.type === 'SELECT' ? (
+                      <select
+                        id={`cf-${field.key}`}
+                        className="select"
+                        disabled={!canEdit}
+                        {...form.register(`custom.${field.key}`)}
+                      >
+                        <option value="">{t('card.pickNone')}</option>
+                        {(field.options ?? []).map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id={`cf-${field.key}`}
+                        className="input"
+                        type={field.type === 'NUMBER' ? 'number' : field.type === 'DATE' ? 'date' : 'text'}
+                        step={field.type === 'NUMBER' ? 'any' : undefined}
+                        disabled={!canEdit}
+                        {...form.register(`custom.${field.key}`)}
+                      />
+                    )}
+                  </div>
+                ))}
+              </fieldset>
+            )}
+            {writer && (
+              <div className="panel__actions">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={lifecycle.isPending}
+                  onClick={() => lifecycle.mutate(card.archivedAt ? 'restore' : 'archive')}
+                >
+                  {card.archivedAt ? (
+                    <ArchiveRestore size={16} aria-hidden="true" />
+                  ) : (
+                    <Archive size={16} aria-hidden="true" />
+                  )}
+                  <span>{card.archivedAt ? t('card.restore') : t('card.archive')}</span>
+                </button>
+                <button type="button" className="btn btn--danger" onClick={() => setConfirmDelete(true)}>
+                  <Trash2 size={16} aria-hidden="true" />
+                  <span>{t('card.delete')}</span>
+                </button>
+                <span className="panel__spacer" />
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={!dirty}
+                  onClick={() => form.reset(toFormValues(base, board))}
+                >
+                  {t('card.discard')}
+                </button>
+                <button type="submit" className="btn btn--primary" disabled={!dirty || save.isPending}>
+                  {save.isPending ? t('card.saving') : t('card.save')}
+                </button>
+              </div>
+            )}
+          </form>
+        )}
+      </div>
 
       {conflict && (
         <ConflictDialog

@@ -23,6 +23,7 @@ import { FacetPanel } from '../search/FacetPanel';
 import { ResultsView } from '../search/ResultsView';
 import { apiQuery, clearFilters, isFiltering, parseState, toParams, type SearchState } from '../search/search-state';
 import { useSearch } from '../search/use-search';
+import { download } from '../imports/use-imports';
 import { useI18n } from '../i18n/i18n';
 import { usePageTitle } from '../ui/hooks';
 import { visitBoard } from '../nav/pins';
@@ -243,7 +244,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
   };
 
   return (
-    <div className="board-screen">
+    <div className="board-screen" data-inspector={cardId ? 'open' : 'closed'}>
       <h1 className="visually-hidden">{board.name}</h1>
       <BoardToolbar
         board={board}
@@ -255,6 +256,15 @@ export function BoardView({ board }: { board: BoardDetail }) {
         onChange={(next) => updateSearch(next.view === 'board' && filtering ? clearFilters(next) : next)}
         onAddColumn={() => setDialog({ column: null })}
         onNewCard={() => setNewCard(true)}
+        onExport={() => {
+          const query = toParams(searchState);
+          query.delete('view');
+          query.delete('card');
+          void download(
+            `/api/boards/${board.id}/export.csv${query.size > 0 ? `?${query.toString()}` : ''}`,
+            'cards.csv',
+          ).catch(() => toast.show(t('error.generic'), 'error'));
+        }}
       />
 
       <div className={`board-layout${filtersOpen ? ' board-layout--facets' : ''}`}>

@@ -18,6 +18,7 @@ import './styles/shell.css';
 import './styles/controls.css';
 import './styles/screens.css';
 import './styles/board.css';
+import './styles/panel.css';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: false } },

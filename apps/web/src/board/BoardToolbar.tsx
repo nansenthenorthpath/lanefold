@@ -1,5 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Columns3, Ellipsis, LayoutList, Menu, Plus, Search, SlidersHorizontal, X, Zap } from 'lucide-react';
+import {
+  Columns3,
+  Download,
+  Ellipsis,
+  FileUp,
+  LayoutList,
+  Menu,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { api, unwrap } from '../api/client';
@@ -20,9 +32,21 @@ interface Props {
   onChange: (next: SearchState) => void;
   onAddColumn: () => void;
   onNewCard: () => void;
+  onExport: () => void;
 }
 
-export function BoardToolbar({ board, state, effectiveView, filtersOpen, canEdit, onFiltersToggle, onChange, onAddColumn, onNewCard }: Props) {
+export function BoardToolbar({
+  board,
+  state,
+  effectiveView,
+  filtersOpen,
+  canEdit,
+  onFiltersToggle,
+  onChange,
+  onAddColumn,
+  onNewCard,
+  onExport,
+}: Props) {
   const { t } = useI18n();
   const phone = useIsPhone();
   const shell = useOutletContext<{ openDrawer?: () => void } | null>();
@@ -42,21 +66,39 @@ export function BoardToolbar({ board, state, effectiveView, filtersOpen, canEdit
 
   const views = (
     <div className="segmented" role="group" aria-label={t('search.view')}>
-      <button type="button" className={`segmented__item${effectiveView === 'board' ? ' is-on' : ''}`} aria-pressed={effectiveView === 'board'} aria-label={t('search.viewBoard')} onClick={() => onChange({ ...state, view: 'board' })}>
+      <button
+        type="button"
+        className={`segmented__item${effectiveView === 'board' ? ' is-on' : ''}`}
+        aria-pressed={effectiveView === 'board'}
+        aria-label={t('search.viewBoard')}
+        onClick={() => onChange({ ...state, view: 'board' })}
+      >
         <Columns3 size={15} aria-hidden="true" />
-        {!phone && <span>{t('search.viewBoard')}</span>}
+        {!phone && <span className="hide-narrow">{t('search.viewBoard')}</span>}
       </button>
-      <button type="button" className={`segmented__item${effectiveView === 'list' ? ' is-on' : ''}`} aria-pressed={effectiveView === 'list'} aria-label={t('search.viewList')} onClick={() => onChange({ ...state, view: 'list' })}>
+      <button
+        type="button"
+        className={`segmented__item${effectiveView === 'list' ? ' is-on' : ''}`}
+        aria-pressed={effectiveView === 'list'}
+        aria-label={t('search.viewList')}
+        onClick={() => onChange({ ...state, view: 'list' })}
+      >
         <LayoutList size={15} aria-hidden="true" />
-        {!phone && <span>{t('search.viewList')}</span>}
+        {!phone && <span className="hide-narrow">{t('search.viewList')}</span>}
       </button>
     </div>
   );
 
   const filterButton = (
-    <button type="button" className={`btn btn--sm${filtersOpen ? ' btn--active' : ''}`} aria-expanded={filtersOpen} aria-label={t('search.filters')} onClick={onFiltersToggle}>
+    <button
+      type="button"
+      className={`btn btn--sm${filtersOpen ? ' btn--active' : ''}`}
+      aria-expanded={filtersOpen}
+      aria-label={t('search.filters')}
+      onClick={onFiltersToggle}
+    >
       <SlidersHorizontal size={15} aria-hidden="true" />
-      {!phone && <span>{t('search.filters')}</span>}
+      {!phone && <span className="hide-narrow">{t('search.filters')}</span>}
       {count > 0 && <span className="count-badge num">{count}</span>}
     </button>
   );
@@ -74,7 +116,15 @@ export function BoardToolbar({ board, state, effectiveView, filtersOpen, canEdit
       {(close) => (
         <>
           {canEdit && (
-            <button type="button" role="menuitem" className="menu-item" onClick={() => { close(); onAddColumn(); }}>
+            <button
+              type="button"
+              role="menuitem"
+              className="menu-item"
+              onClick={() => {
+                close();
+                onAddColumn();
+              }}
+            >
               <Plus size={15} aria-hidden="true" />
               {t('board.addColumn')}
             </button>
@@ -85,6 +135,24 @@ export function BoardToolbar({ board, state, effectiveView, filtersOpen, canEdit
               {t('auto.open')}
             </Link>
           )}
+          {board.role === 'OWNER' && (
+            <Link role="menuitem" className="menu-item" to={`/boards/${board.id}/import`} onClick={close}>
+              <FileUp size={15} aria-hidden="true" />
+              {t('import.menu')}
+            </Link>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            onClick={() => {
+              close();
+              onExport();
+            }}
+          >
+            <Download size={15} aria-hidden="true" />
+            {count > 0 || state.q ? t('export.filtered') : t('export.all')}
+          </button>
         </>
       )}
     </Popover>
@@ -103,9 +171,20 @@ export function BoardToolbar({ board, state, effectiveView, filtersOpen, canEdit
         {!phone && (
           <div className="searchfield" role="search">
             <Search size={14} aria-hidden="true" />
-            <input type="search" value={draft} placeholder={t('search.placeholder')} aria-label={t('search.label')} onChange={(event) => setDraft(event.target.value)} />
+            <input
+              type="search"
+              value={draft}
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.label')}
+              onChange={(event) => setDraft(event.target.value)}
+            />
             {draft && (
-              <button type="button" className="icon-btn icon-btn--sm" aria-label={t('search.clear')} onClick={() => setDraft('')}>
+              <button
+                type="button"
+                className="icon-btn icon-btn--sm"
+                aria-label={t('search.clear')}
+                onClick={() => setDraft('')}
+              >
                 <X size={13} aria-hidden="true" />
               </button>
             )}
@@ -120,11 +199,16 @@ export function BoardToolbar({ board, state, effectiveView, filtersOpen, canEdit
           </span>
         )}
         {!phone && board.role === 'OWNER' && (
-          <Link className="icon-btn" to={`/boards/${board.id}/automations`} aria-label={t('auto.open')} title={t('auto.open')}>
+          <Link
+            className="icon-btn"
+            to={`/boards/${board.id}/automations`}
+            aria-label={t('auto.open')}
+            title={t('auto.open')}
+          >
             <Zap size={16} aria-hidden="true" />
           </Link>
         )}
-        {(canEdit || board.role === 'OWNER') && overflow}
+        {overflow}
         {canEdit && !phone && (
           <button type="button" className="btn btn--primary btn--sm" onClick={onNewCard}>
             <Plus size={15} aria-hidden="true" />
@@ -136,7 +220,13 @@ export function BoardToolbar({ board, state, effectiveView, filtersOpen, canEdit
       {phone && filtersOpen && (
         <div className="searchfield searchfield--phone" role="search">
           <Search size={14} aria-hidden="true" />
-          <input type="search" value={draft} placeholder={t('search.placeholder')} aria-label={t('search.label')} onChange={(event) => setDraft(event.target.value)} />
+          <input
+            type="search"
+            value={draft}
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.label')}
+            onChange={(event) => setDraft(event.target.value)}
+          />
         </div>
       )}
     </div>
@@ -149,7 +239,8 @@ function BoardTitle({ board }: { board: BoardDetail }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(board.name);
   const rename = useMutation({
-    mutationFn: (name: string) => unwrap(api.PATCH('/api/boards/{boardId}', { params: { path: { boardId: board.id } }, body: { name } })),
+    mutationFn: (name: string) =>
+      unwrap(api.PATCH('/api/boards/{boardId}', { params: { path: { boardId: board.id } }, body: { name } })),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['boards'] });
       await queryClient.invalidateQueries({ queryKey: ['board', board.id] });

@@ -4,6 +4,7 @@
   height: 100%;
 }
 .board-bar {
+  container-type: inline-size;
   position: relative;
   z-index: 6;
   padding: var(--inset) var(--s-6) var(--s-2) var(--s-4);
@@ -423,4 +424,31 @@
   height: 20px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.btn {
+  white-space: nowrap;
+}
+.toolbar-capsule > * {
+  flex-shrink: 0;
+}
+.toolbar-capsule .searchfield {
+  flex-shrink: 1;
+}
+.toolbar-capsule .board-title {
+  flex-shrink: 1;
+  min-width: 60px;
+}
+@container (max-width: 920px) {
+  .hide-narrow {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  .searchfield:not(.searchfield--phone) {
+    display: none;
+  }
+  .wip-chip {
+    display: none;
+  }
 }
