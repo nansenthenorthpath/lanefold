@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const EMAIL = 'olena.shevchenko@example.com';
+const EMAIL = 'olena.shevchenko@lanefold.test';
 const PASSWORD = 'Password123!';
 
 async function signIn(page: Page) {

@@ -172,7 +172,7 @@ test('does not offer selection to a viewer', async ({ page, request }) => {
   const fixture = await createFixture(request, [{ name: 'Todo' }], { viewer: true });
   await addCards(request, fixture, fixture.columns[0]!.id, ['Look only']);
   try {
-    await signInAs(page, 'sofia.moroz@example.com');
+    await signInAs(page, 'sofia.moroz@lanefold.test');
     await openBoard(page, fixture.boardId);
     await openList(page, fixture.boardId);
     await expect(page.locator('.result', { hasText: 'Look only' })).toBeVisible();

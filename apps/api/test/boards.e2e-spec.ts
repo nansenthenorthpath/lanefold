@@ -106,7 +106,7 @@ describe('boards, members and columns', () => {
       const unknown = await api()
         .post(`/api/boards/${boardId}/members`)
         .set(as(owner))
-        .send({ email: 'ghost@example.com', role: 'EDITOR' })
+        .send({ email: 'ghost@lanefold.test', role: 'EDITOR' })
         .expect(404);
       expect(unknown.body.code).toBe('USER_NOT_FOUND');
       await api()

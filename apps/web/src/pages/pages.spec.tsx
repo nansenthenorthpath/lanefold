@@ -35,15 +35,15 @@ describe('login page', () => {
   it('shows a clear message for wrong credentials and keeps the form', async () => {
     calls.post.mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 'Wrong e-mail or password'));
     renderPage(<LoginPage />);
-    await userEvent.type(screen.getByLabelText('E-mail'), 'olena@example.com');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'olena@lanefold.test');
     await userEvent.type(screen.getByLabelText('Password'), 'nope');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The e-mail or password is not correct.');
-    expect(screen.getByLabelText('E-mail')).toHaveValue('olena@example.com');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('olena@lanefold.test');
   });
 
   it('signs in and leaves the login page', async () => {
-    calls.post.mockResolvedValue({ accessToken: 't', user: { id: '1', email: 'o@example.com', name: 'Olena' } });
+    calls.post.mockResolvedValue({ accessToken: 't', user: { id: '1', email: 'o@lanefold.test', name: 'Olena' } });
     renderPage(
       <Routes>
         <Route path="/login" element={<LoginPage />} />
@@ -51,7 +51,7 @@ describe('login page', () => {
       </Routes>,
       '/login',
     );
-    await userEvent.type(screen.getByLabelText('E-mail'), 'o@example.com');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'o@lanefold.test');
     await userEvent.type(screen.getByLabelText('Password'), 'secret');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Home')).toBeInTheDocument();

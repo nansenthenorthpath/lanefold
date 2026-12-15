@@ -37,7 +37,7 @@ export const en = {
   'login.submit': 'Sign in',
   'login.submitting': 'Signing in',
   'login.invalid': 'The e-mail or password is not correct.',
-  'login.demoHint': 'Demo account: olena.shevchenko@example.com, password Password123!',
+  'login.demoHint': 'Demo account: olena.shevchenko@lanefold.test, password Password123!',
   'validation.emailRequired': 'Enter your e-mail',
   'validation.emailInvalid': 'Enter a valid e-mail address',
   'validation.passwordRequired': 'Enter your password',

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addCards, createFixture, openBoard, OWNER, signInAs, token, VIEWER } from './support/api';
 
-const EDITOR = 'daniel.carter@example.com';
+const EDITOR = 'daniel.carter@lanefold.test';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

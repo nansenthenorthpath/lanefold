@@ -1,22 +1,23 @@
 import { BoardRole, CustomFieldType, PrismaClient } from '@prisma/client';
 import { hash } from 'argon2';
 import { seedBulkCards } from './seed/bulk-cards';
+import { seedShowcase } from './seed/showcase';
 
 const prisma = new PrismaClient();
 
 const DEMO_PASSWORD = 'Password123!';
 
 const USERS = [
-  ['olena.shevchenko@example.com', 'Олена Шевченко'],
-  ['andriy.kovalenko@example.com', 'Андрій Коваленко'],
-  ['maria.bondarenko@example.com', 'Марія Бондаренко'],
-  ['taras.melnyk@example.com', 'Тарас Мельник'],
-  ['iryna.tkachenko@example.com', 'Ірина Ткаченко'],
-  ['oleh.kravchenko@example.com', 'Олег Кравченко'],
-  ['sofia.moroz@example.com', 'Софія Мороз'],
-  ['daniel.carter@example.com', 'Daniel Carter'],
-  ['emma.walker@example.com', 'Emma Walker'],
-  ['liam.foster@example.com', 'Liam Foster'],
+  ['olena.shevchenko@lanefold.test', 'Олена Шевченко'],
+  ['andriy.kovalenko@lanefold.test', 'Андрій Коваленко'],
+  ['maria.bondarenko@lanefold.test', 'Марія Бондаренко'],
+  ['taras.melnyk@lanefold.test', 'Тарас Мельник'],
+  ['iryna.tkachenko@lanefold.test', 'Ірина Ткаченко'],
+  ['oleh.kravchenko@lanefold.test', 'Олег Кравченко'],
+  ['sofia.moroz@lanefold.test', 'Софія Мороз'],
+  ['daniel.carter@lanefold.test', 'Daniel Carter'],
+  ['emma.walker@lanefold.test', 'Emma Walker'],
+  ['liam.foster@lanefold.test', 'Liam Foster'],
 ] as const;
 
 const COLUMN_POSITIONS = ['G', 'M', 'S', 'Y', 'e'] as const;
@@ -47,7 +48,7 @@ const BOARDS = [
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
-    name: 'Website redesign',
+    name: 'Mobile release',
     owner: 1,
     members: [
       [0, 'EDITOR'],
@@ -55,10 +56,11 @@ const BOARDS = [
       [7, 'VIEWER'],
     ],
     columns: [
-      ['Ideas', null, false],
-      ['Design', 5, false],
-      ['Build', 5, false],
-      ['Launched', null, true],
+      ['Backlog', null, false],
+      ['In development', 5, false],
+      ['QA', 4, false],
+      ['Release candidate', 3, false],
+      ['Shipped', null, true],
     ],
   },
   {
@@ -98,6 +100,26 @@ const LABELS = [
   ['quick-win', '#65a30d'],
 ] as const;
 
+const BOARD_LABELS: Record<string, readonly (readonly [string, string])[]> = {
+  '00000000-0000-4000-8000-000000000002': [
+    ['bug', '#dc2626'],
+    ['feature', '#2563eb'],
+    ['improvement', '#0891b2'],
+    ['tech-debt', '#7c3aed'],
+    ['design', '#db2777'],
+    ['ios', '#334155'],
+    ['android', '#16a34a'],
+    ['store', '#ca8a04'],
+  ],
+  '00000000-0000-4000-8000-000000000003': [
+    ['bug', '#dc2626'],
+    ['customer', '#16a34a'],
+    ['billing', '#ca8a04'],
+    ['account', '#2563eb'],
+    ['feature-request', '#7c3aed'],
+  ],
+};
+
 async function seedUsers(): Promise<string[]> {
   const passwordHash = await hash(DEMO_PASSWORD);
   const ids: string[] = [];
@@ -133,7 +155,7 @@ async function seedBoard(board: (typeof BOARDS)[number], userIds: string[]): Pro
     await prisma.column.create({ data: { boardId: board.id, name, position, wipLimit, isDone } });
   }
 
-  const labels = board.id === BOARDS[0].id ? LABELS : LABELS.slice(0, 5);
+  const labels = board.id === BOARDS[0].id ? LABELS : (BOARD_LABELS[board.id] ?? LABELS.slice(0, 5));
   await prisma.label.createMany({ data: labels.map(([name, color]) => ({ boardId: board.id, name, color })) });
 }
 
@@ -194,6 +216,8 @@ async function main(): Promise<void> {
   for (const board of BOARDS) await seedBoard(board, userIds);
   await seedCustomFields();
   const added = await seedCards(userIds);
+  const showcase = await seedShowcase(prisma, userIds);
+  process.stdout.write(`seed: ${showcase} hand-written cards added\n`);
   process.stdout.write(`seed: ${added} cards added\n`);
   process.stdout.write(
     `seed: ${userIds.length} users, ${BOARDS.length} boards ready (password for all: ${DEMO_PASSWORD})\n`,

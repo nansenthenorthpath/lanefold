@@ -3,7 +3,7 @@ import { Transform } from 'class-transformer';
 import { Allow, IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class LoginDto {
-  @ApiProperty({ example: 'olena.shevchenko@example.com' })
+  @ApiProperty({ example: 'olena.shevchenko@lanefold.test' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   @IsEmail()
   email!: string;
