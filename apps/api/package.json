@@ -53,7 +53,7 @@
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
-    "prisma": "6.19.3",
+    "prisma": "7.10.1",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "testcontainers": "^12.2.2",
