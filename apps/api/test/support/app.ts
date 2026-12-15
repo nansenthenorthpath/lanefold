@@ -2,6 +2,7 @@ import { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { inject } from 'vitest';
 import { AppModule } from '../../src/app.module';
+import { BulkWorkerModule } from '../../src/bulk/bulk.module';
 import { configureApp } from '../../src/app.setup';
 import { Clock } from '../../src/common/clock';
 import { PrismaService } from '../../src/prisma/prisma.service';
@@ -15,12 +16,15 @@ export interface TestApp {
 
 export async function createTestApp(
   controllers: Type<unknown>[] = [],
-  options: { listen?: boolean; clock?: Clock } = {},
+  options: { listen?: boolean; clock?: Clock; worker?: boolean } = {},
 ): Promise<TestApp> {
   const databaseUrl = inject('databaseUrl');
   process.env.DATABASE_URL = databaseUrl;
   process.env.REDIS_URL = inject('redisUrl');
-  let builder = Test.createTestingModule({ imports: [AppModule], controllers })
+  let builder = Test.createTestingModule({
+    imports: options.worker ? [AppModule, BulkWorkerModule] : [AppModule],
+    controllers,
+  })
     .overrideProvider(PrismaService)
     .useFactory({ factory: () => new PrismaService(databaseUrl) });
   if (options.clock) builder = builder.overrideProvider(Clock).useValue(options.clock);
