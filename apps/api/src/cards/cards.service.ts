@@ -8,6 +8,8 @@ import { EventSink } from '../realtime/events';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { assertAssignee, assertColumn, assertLabels } from './card-references';
+import { automationSource } from '../automation/automation-context';
+import { AutomationService } from '../automation/automation.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { recipientsForChange } from '../notifications/notification-rules';
 import { dependencyCounts, NO_DEPENDENCIES } from '../dependencies/dependency-counts';
@@ -55,6 +57,7 @@ export class CardsService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionRunner,
     private readonly notifications: NotificationsService,
+    private readonly automation: AutomationService,
   ) {}
 
   async get(cardId: string): Promise<CardDto> {
@@ -104,6 +107,12 @@ export class CardsService {
       });
       const result = toCardDto(card, NO_DEPENDENCIES);
       events.emit({ type: 'card.created', boardId, data: { card: result } });
+      await this.automation.collect(tx, events, {
+        boardId,
+        cardId: card.id,
+        cardTitle: card.title,
+        event: { type: 'card.created' },
+      });
       for (const recipient of recipientsForChange({
         actorId,
         assigneeBefore: null,
@@ -208,7 +217,7 @@ export class CardsService {
           boardId,
           actorId,
           kind: 'updated',
-          source: options.source ?? null,
+          source: options.source ?? automationSource() ?? null,
           changes: changes as Prisma.InputJsonObject,
         },
       });
@@ -217,6 +226,12 @@ export class CardsService {
         (await dependencyCounts(tx, [cardId])).get(cardId),
       );
       events.emit({ type: 'card.updated', boardId, data: { card: result } });
+      await this.automation.collect(tx, events, {
+        boardId,
+        cardId,
+        cardTitle: result.title,
+        event: { type: 'card.field_changed', fields: Object.keys(changes) },
+      });
       const fields = Object.keys(changes).filter((field) => field !== 'assigneeId');
       for (const recipient of recipientsForChange({
         actorId,

@@ -532,6 +532,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{boardId}/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AutomationController_list"];
+        put?: never;
+        post: operations["AutomationController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["AutomationController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["AutomationController_update"];
+        trace?: never;
+    };
+    "/api/boards/{boardId}/automation-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AutomationController_runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -930,6 +978,61 @@ export interface components {
         };
         SkippedPageDto: {
             items: components["schemas"]["SkippedItemDto"][];
+            nextCursor: string | null;
+        };
+        RuleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            enabled: boolean;
+            trigger: {
+                [key: string]: unknown;
+            };
+            conditions: Record<string, never>[];
+            actions: Record<string, never>[];
+            createdAt: string;
+            updatedAt: string;
+        };
+        RuleBodyDto: {
+            /** @example Clean up when done */
+            name: string;
+            enabled?: boolean;
+            /** @description One of card.created, card.moved {columnId?}, card.field_changed {field?}, deadline.reached */
+            trigger: {
+                [key: string]: unknown;
+            };
+            conditions?: Record<string, never>[];
+            actions: Record<string, never>[];
+        };
+        RulePatchDto: {
+            name?: string;
+            enabled?: boolean;
+            trigger?: {
+                [key: string]: unknown;
+            };
+            conditions?: Record<string, never>[];
+            actions?: Record<string, never>[];
+        };
+        RunDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string | null;
+            ruleName: string;
+            /** Format: uuid */
+            cardId: string | null;
+            cardTitle: string | null;
+            triggerType: string;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "SUCCESS" | "FAILED" | "SKIPPED";
+            depth: number;
+            error: string | null;
+            results: Record<string, never>[];
+            createdAt: string;
+            finishedAt: string | null;
+        };
+        RunPageDto: {
+            items: components["schemas"]["RunDto"][];
             nextCursor: string | null;
         };
     };
@@ -2200,6 +2303,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkippedPageDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AutomationController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDto"][];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AutomationController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AutomationController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AutomationController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulePatchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AutomationController_runs: {
+        parameters: {
+            query?: {
+                ruleId?: string;
+                status?: "QUEUED" | "RUNNING" | "SUCCESS" | "FAILED" | "SKIPPED";
+                limit?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                boardId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunPageDto"];
                 };
             };
             /** @description The user has no access to this board or the role is too low */

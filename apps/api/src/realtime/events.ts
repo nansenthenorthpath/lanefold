@@ -7,6 +7,7 @@ export interface BoardEvent {
 
 export interface EventSink {
   emit(event: BoardEvent): void;
+  defer(task: () => Promise<void>): void;
 }
 
 export interface PublishedEvent extends BoardEvent {

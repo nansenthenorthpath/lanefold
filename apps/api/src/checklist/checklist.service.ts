@@ -3,6 +3,7 @@ import { ChecklistItem, Prisma } from '@prisma/client';
 import { loadCardDto } from '../cards/card-loader';
 import { AppException } from '../common/errors/app-exception';
 import { keyBetween, needsRebalance, spreadKeys } from '../ordering/fractional-index';
+import { automationSource } from '../automation/automation-context';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
@@ -22,7 +23,7 @@ const toItem = (item: ChecklistItem): ChecklistItemDto => ({
   position: item.position,
 });
 
-type Action = 'added' | 'checked' | 'unchecked' | 'renamed' | 'removed' | 'moved';
+type Action = 'added' | 'checked' | 'unchecked' | 'renamed' | 'removed' | 'moved' | 'checkedAll';
 
 async function lockCard(tx: Tx, cardId: string): Promise<{ boardId: string }> {
   const rows = await tx.$queryRaw<
@@ -148,6 +149,17 @@ export class ChecklistService {
     });
   }
 
+  checkAll(cardId: string, actorId: string | null): Promise<number> {
+    return this.transactions.run(async (tx, events) => {
+      const { boardId } = await lockCard(tx, cardId);
+      const open = await tx.checklistItem.updateMany({ where: { cardId, done: false }, data: { done: true } });
+      if (open.count > 0) {
+        await this.finish(tx, events, { cardId, boardId, actorId, action: 'checkedAll', text: String(open.count) });
+      }
+      return open.count;
+    });
+  }
+
   private async finish(
     tx: Tx,
     events: EventSink,
@@ -160,6 +172,7 @@ export class ChecklistService {
           boardId: info.boardId,
           actorId: info.actorId,
           kind: 'checklist',
+          source: automationSource() ?? null,
           changes: { action: info.action, text: info.text, ...(info.from === undefined ? {} : { from: info.from }) },
         },
       });

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { automationSource } from '../automation/automation-context';
 import { dependencyCounts } from '../dependencies/dependency-counts';
 import { AppException } from '../common/errors/app-exception';
 import { CardRelocated, retryWhileRelocated } from '../cards/card-relocated';
@@ -65,7 +66,14 @@ export class CardLifecycleService {
       UPDATE cards SET archived_at = now(), position = '~' || id::text, version = version + 1, updated_at = now()
       WHERE id = ${cardId}::uuid`;
     await tx.cardActivity.create({
-      data: { cardId, boardId: probe.boardId, actorId, kind: 'archived', source: source ?? null, changes: {} },
+      data: {
+        cardId,
+        boardId: probe.boardId,
+        actorId,
+        kind: 'archived',
+        source: source ?? automationSource() ?? null,
+        changes: {},
+      },
     });
     const dto = await this.dto(tx, cardId);
     events.emit({
@@ -122,7 +130,14 @@ export class CardLifecycleService {
       data: { archivedAt: null, columnId, position, version: { increment: 1 }, updatedAt: new Date() },
     });
     await tx.cardActivity.create({
-      data: { cardId, boardId: probe.boardId, actorId, kind: 'restored', source: source ?? null, changes: {} },
+      data: {
+        cardId,
+        boardId: probe.boardId,
+        actorId,
+        kind: 'restored',
+        source: source ?? automationSource() ?? null,
+        changes: {},
+      },
     });
     const dto = await this.dto(tx, cardId);
     events.emit({ type: 'card.restored', boardId: probe.boardId, data: { card: dto } });

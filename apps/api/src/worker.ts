@@ -4,7 +4,9 @@ import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { Redis } from 'ioredis';
 import { AccessModule } from './access/access.module';
+import { AutomationCoreModule, AutomationWorkerModule } from './automation/automation.module';
 import { BulkWorkerModule } from './bulk/bulk.module';
+import { MailModule } from './mail/mail.module';
 import { CommonModule } from './common/common.module';
 import { parseEnv } from './config/env';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -24,6 +26,9 @@ import { SearchModule } from './search/search.module';
     QueueModule,
     SearchModule,
     BulkWorkerModule,
+    MailModule,
+    AutomationCoreModule,
+    AutomationWorkerModule,
   ],
 })
 class WorkerModule {}

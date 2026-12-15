@@ -18,6 +18,7 @@ interface Fixture {
   commentId: string;
   notificationId: string;
   jobId: string;
+  ruleId: string;
   fieldId: string;
   viewerId: string;
   candidateEmail: string;
@@ -246,6 +247,40 @@ const routes: Route[] = [
   },
   { method: 'get', path: '/api/bulk-jobs/:id', need: 'read', url: (f) => `/api/bulk-jobs/${f.jobId}` },
   { method: 'get', path: '/api/bulk-jobs/:id/skipped', need: 'read', url: (f) => `/api/bulk-jobs/${f.jobId}/skipped` },
+  {
+    method: 'get',
+    path: '/api/boards/:boardId/automations',
+    need: 'owner',
+    url: (f) => `/api/boards/${f.boardId}/automations`,
+  },
+  {
+    method: 'post',
+    path: '/api/boards/:boardId/automations',
+    need: 'owner',
+    url: (f) => `/api/boards/${f.boardId}/automations`,
+    body: () => ({ name: 'Rule', trigger: { type: 'card.created' }, actions: [{ type: 'priority', priority: 'LOW' }] }),
+    success: 201,
+  },
+  {
+    method: 'patch',
+    path: '/api/automations/:id',
+    need: 'owner',
+    url: (f) => `/api/automations/${f.ruleId}`,
+    body: () => ({ enabled: false }),
+  },
+  {
+    method: 'delete',
+    path: '/api/automations/:id',
+    need: 'owner',
+    url: (f) => `/api/automations/${f.ruleId}`,
+    success: 204,
+  },
+  {
+    method: 'get',
+    path: '/api/boards/:boardId/automation-runs',
+    need: 'owner',
+    url: (f) => `/api/boards/${f.boardId}/automation-runs`,
+  },
   { method: 'get', path: '/api/notifications', need: 'authenticated', url: () => '/api/notifications' },
   {
     method: 'get',
@@ -341,6 +376,14 @@ describe('authorization matrix', () => {
     const job = await ctx.prisma.bulkJob.create({
       data: { boardId: board.id, actorId: users.owner.id, action: { type: 'archive' }, status: 'COMPLETED' },
     });
+    const automationRule = await ctx.prisma.automationRule.create({
+      data: {
+        boardId: board.id,
+        name: 'Seed rule',
+        trigger: { type: 'card.created' },
+        actions: [{ type: 'priority', priority: 'LOW' }],
+      },
+    });
     const field = await ctx.prisma.customField.create({
       data: { boardId: board.id, key: 'severity', name: 'Severity', type: 'TEXT' },
     });
@@ -354,6 +397,7 @@ describe('authorization matrix', () => {
       commentId: comment.id,
       notificationId: notification.id,
       jobId: job.id,
+      ruleId: automationRule.id,
       fieldId: field.id,
       viewerId: users.viewer.id,
       candidateEmail: candidate.email,
@@ -397,6 +441,7 @@ describe('authorization matrix', () => {
         data.commentId,
         data.notificationId,
         data.jobId,
+        data.ruleId,
         data.fieldId,
       ];
       const swap = (replacement: string) => {
