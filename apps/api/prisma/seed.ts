@@ -1,5 +1,6 @@
 import { BoardRole, CustomFieldType, PrismaClient } from '@prisma/client';
 import { hash } from 'argon2';
+import { seedBulkCards } from './seed/bulk-cards';
 
 const prisma = new PrismaClient();
 
@@ -158,10 +159,42 @@ async function seedCustomFields(): Promise<void> {
   }
 }
 
+const CARD_COUNTS = [50000, 400, 300];
+
+async function seedCards(userIds: string[]): Promise<number> {
+  const requested = Number(process.env.SEED_CARDS ?? CARD_COUNTS[0]);
+  let added = 0;
+  for (const [index, board] of BOARDS.entries()) {
+    const count = index === 0 ? requested : Math.min(CARD_COUNTS[index] ?? 0, requested);
+    if (count <= 0) continue;
+    const columns = await prisma.column.findMany({
+      where: { boardId: board.id },
+      select: { id: true, wipLimit: true },
+    });
+    const labels = await prisma.label.findMany({ where: { boardId: board.id }, select: { id: true } });
+    const fields = await prisma.customField.findMany({ where: { boardId: board.id }, select: { key: true } });
+    const memberIds = (
+      await prisma.boardMember.findMany({ where: { boardId: board.id }, select: { userId: true } })
+    ).map((member) => member.userId);
+    added += await seedBulkCards(prisma, {
+      boardId: board.id,
+      count,
+      columns,
+      userIds: memberIds.length > 0 ? memberIds : userIds,
+      labelIds: labels.map((label) => label.id),
+      fields: new Set(fields.map((field) => field.key)),
+      seed: index + 1,
+    });
+  }
+  return added;
+}
+
 async function main(): Promise<void> {
   const userIds = await seedUsers();
   for (const board of BOARDS) await seedBoard(board, userIds);
   await seedCustomFields();
+  const added = await seedCards(userIds);
+  process.stdout.write(`seed: ${added} cards added\n`);
   process.stdout.write(
     `seed: ${userIds.length} users, ${BOARDS.length} boards ready (password for all: ${DEMO_PASSWORD})\n`,
   );
