@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { isValidZone } from '../digest/digest-schedule';
 import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from 'argon2';
+import { AUTH_CODES } from '@lanefold/shared';
 import { AppException } from '../common/errors/app-exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginResponseDto, UpdateProfileDto, UserDto } from './auth.dto';
@@ -23,6 +24,9 @@ export class AuthService {
     const passwordHash = user?.passwordHash ?? (await this.decoy());
     const matches = await verify(passwordHash, password).catch(() => false);
     if (!user || !matches) throw INVALID_CREDENTIALS;
+    if (!user.emailVerifiedAt) {
+      throw new AppException(403, AUTH_CODES.emailNotVerified, 'Confirm your e-mail before signing in');
+    }
     return { accessToken: await this.jwt.signAsync({ sub: user.id }), user: toUserDto(user) };
   }
 
