@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PRIORITIES } from '@lanefold/shared';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -23,10 +24,13 @@ export class CreateCardDto {
   @ApiProperty() @Transform(trim) @IsString() @MinLength(1) @MaxLength(300) title!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() columnId!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20000) description?: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true }) @ValidateIf((_, v) => v != null) @IsUUID() assigneeId?:
-    string | null;
+  @ApiPropertyOptional({ format: 'uuid', type: String, nullable: true })
+  @ValidateIf((_, v) => v != null)
+  @IsUUID()
+  assigneeId?: string | null;
   @ApiPropertyOptional({ enum: PRIORITIES }) @IsOptional() @IsIn(PRIORITIES) priority?: string;
-  @ApiPropertyOptional({ nullable: true }) @ValidateIf((_, v) => v != null) @IsDateString() deadline?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) @ValidateIf((_, v) => v != null) @IsDateString() deadline?:
+    string | null;
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
@@ -43,10 +47,13 @@ export class UpdateCardDto {
   @ApiProperty({ description: 'The version the client last saw' }) @IsInt() @Min(1) version!: number;
   @ApiPropertyOptional() @Transform(trim) @IsOptional() @IsString() @MinLength(1) @MaxLength(300) title?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20000) description?: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true }) @ValidateIf((_, v) => v != null) @IsUUID() assigneeId?:
-    string | null;
+  @ApiPropertyOptional({ format: 'uuid', type: String, nullable: true })
+  @ValidateIf((_, v) => v != null)
+  @IsUUID()
+  assigneeId?: string | null;
   @ApiPropertyOptional({ enum: PRIORITIES }) @IsOptional() @IsIn(PRIORITIES) priority?: string;
-  @ApiPropertyOptional({ nullable: true }) @ValidateIf((_, v) => v != null) @IsDateString() deadline?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) @ValidateIf((_, v) => v != null) @IsDateString() deadline?:
+    string | null;
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
@@ -91,4 +98,21 @@ export class ActivityItemDto {
 
 export class ActivityPageDto {
   @ApiProperty({ type: [ActivityItemDto] }) items!: ActivityItemDto[];
+  @ApiProperty({ nullable: true, type: String, description: 'Pass as `cursor` to get the next, older page' })
+  nextCursor!: string | null;
+}
+
+export class ActivityQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  cursor?: string;
 }
