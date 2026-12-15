@@ -142,3 +142,15 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Remote events during a drag.** Events from other members go through a gate that holds them while a card is being dragged or its move is in flight and applies them afterwards in order, so the list never reshuffles under the pointer.
 
 **Found by the browser tests.** Appending cards to a column grew each position key by a character every few cards, and at about 400 cards the paging token exceeded its length limit. Appends now increment a length-prefixed integer, so thousands of appended keys stay at five characters or fewer; splitting between two neighbours still adds fractional digits and a column is respread when a key passes 24 characters.
+
+## 2026-12-15 — Search screen: state in the address, list mode, server counters
+
+**State.** The query, every filter, the archived switch and the view live in the address (`?q=…&priority=HIGH,URGENT&cf.team=Platform&view=list`), so a copied link restores the same results. Empty values are left out and unknown views fall back to the board. Typing is debounced for 250 ms before it reaches the address.
+
+**Board or list.** Any search text or filter switches to the list of results, because cards on a board are grouped by column and a filtered board would hide most of its structure. The view toggle can also show the full list without filters. Choosing "Board" while a filter is on clears the filters rather than showing a board that ignores them.
+
+**Counters.** The filter panel shows the counts the server returns, so every group counts with all other filters applied but not its own; values with a zero count stay visible but dimmed, and a selected value never disappears.
+
+**Scale.** The results are paged with the server cursor 50 at a time and rendered through a virtual list with fixed-height rows, so 48,000 results scroll with about 25 rows in the page.
+
+**Known limit.** Real-time card events refetch the open result pages, which keeps the list correct but costs a request per event while a search is open; a debounce can be added if it shows up in measurements.
