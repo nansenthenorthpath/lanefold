@@ -1,22 +1,22 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from './api';
+import { Route, Routes } from 'react-router-dom';
+import { AppShell } from './components/AppShell';
+import { RequireAuth } from './auth/RequireAuth';
+import { BoardPage } from './pages/BoardPage';
+import { BoardsPage } from './pages/BoardsPage';
+import { LoginPage } from './pages/LoginPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/health/live');
-      if (error || !data) throw new Error('API is unreachable');
-      return data;
-    },
-  });
-
   return (
-    <main style={{ fontFamily: 'system-ui', padding: 24 }}>
-      <h1>Lanefold</h1>
-      {health.isPending && <p>Connecting…</p>}
-      {health.isError && <p role="alert">{health.error.message}</p>}
-      {health.data && <p>API status: {health.data.status}</p>}
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route index element={<BoardsPage />} />
+          <Route path="boards/:boardId" element={<BoardPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+    </Routes>
   );
 }
