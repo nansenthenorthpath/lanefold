@@ -17,4 +17,7 @@ async function main(): Promise<void> {
   await app.close();
 }
 
-void main();
+main().then(
+  () => process.exit(0),
+  () => process.exit(1),
+);
