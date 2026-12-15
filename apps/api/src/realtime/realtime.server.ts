@@ -66,6 +66,7 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private onConnection(socket: Socket): void {
+    void socket.join(`user:${socket.data.userId as string}`);
     socket.on('board:join', (payload: unknown, ack?: Ack) => void this.join(socket, payload, ack));
     socket.on('board:leave', (payload: unknown) => {
       const boardId = (payload as { boardId?: unknown } | null)?.boardId;
@@ -92,6 +93,12 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
       event = JSON.parse(raw) as PublishedEvent;
     } catch {
       this.logger.warn('Dropped a malformed event');
+      return;
+    }
+    if (event.userId) {
+      this.io
+        .to(`user:${event.userId}`)
+        .emit('user:event', { type: event.type, boardId: event.boardId, data: event.data, at: event.at });
       return;
     }
     const roomName = room(event.boardId);

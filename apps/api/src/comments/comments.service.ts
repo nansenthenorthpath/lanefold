@@ -3,6 +3,8 @@ import { BoardRole } from '@lanefold/shared';
 import { isUUID } from 'class-validator';
 import { Clock } from '../common/clock';
 import { AppException } from '../common/errors/app-exception';
+import { NotificationsService } from '../notifications/notifications.service';
+import { mentionRecipients } from '../notifications/notification-rules';
 import { PrismaService } from '../prisma/prisma.service';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { canDelete, canEdit, editableUntil, extractMentions } from './comment-rules';
@@ -17,6 +19,8 @@ interface Row {
   createdAt: Date;
   editedAt: Date | null;
 }
+
+const excerptOf = (body: string) => body.replace(/<@[0-9a-f-]{36}>/g, '@…').slice(0, 140);
 
 const encode = (at: string, id: string) => Buffer.from(JSON.stringify({ at, id }), 'utf8').toString('base64url');
 
@@ -43,6 +47,7 @@ export class CommentsService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionRunner,
     private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(cardId: string, limit: number, cursor: string | undefined): Promise<CommentPageDto> {
@@ -65,7 +70,10 @@ export class CommentsService {
 
   create(cardId: string, actorId: string | null, body: string, systemLabel?: string): Promise<CommentDto> {
     return this.transactions.run(async (tx, events) => {
-      const card = await tx.card.findUnique({ where: { id: cardId }, select: { boardId: true } });
+      const card = await tx.card.findUnique({
+        where: { id: cardId },
+        select: { boardId: true, title: true, assigneeId: true },
+      });
       if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
       const mentions = await this.validMentions(tx, card.boardId, body);
       const created = await tx.comment.create({
@@ -84,6 +92,25 @@ export class CommentsService {
       }
       const [dto] = await this.present(tx, [created]);
       events.emit({ type: 'comment.created', boardId: card.boardId, data: { cardId, comment: dto } });
+      const base = { boardId: card.boardId, cardId, cardTitle: card.title, actorId };
+      const mentioned = mentionRecipients(mentions, actorId);
+      for (const userId of mentioned) {
+        await this.notifications.notify(tx, events, {
+          ...base,
+          userId,
+          kind: 'MENTION',
+          commentId: created.id,
+          excerpt: excerptOf(body),
+        });
+      }
+      if (card.assigneeId && !mentioned.includes(card.assigneeId)) {
+        await this.notifications.notify(tx, events, {
+          ...base,
+          userId: card.assigneeId,
+          kind: 'CARD_CHANGED',
+          fields: ['comments'],
+        });
+      }
       return dto as CommentDto;
     });
   }

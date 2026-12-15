@@ -7,6 +7,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { assertAssignee, assertColumn, assertLabels } from './card-references';
+import { NotificationsService } from '../notifications/notifications.service';
+import { recipientsForChange } from '../notifications/notification-rules';
 import { dependencyCounts, NO_DEPENDENCIES } from '../dependencies/dependency-counts';
 import { CardWithLabels, toCardDto } from './card-mapper';
 import { ActivityPageDto, CardDto, CreateCardDto, UpdateCardDto } from './cards.dto';
@@ -49,6 +51,7 @@ export class CardsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionRunner,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async get(cardId: string): Promise<CardDto> {
@@ -98,6 +101,20 @@ export class CardsService {
       });
       const result = toCardDto(card, NO_DEPENDENCIES);
       events.emit({ type: 'card.created', boardId, data: { card: result } });
+      for (const recipient of recipientsForChange({
+        actorId,
+        assigneeBefore: null,
+        assigneeAfter: card.assigneeId,
+        otherFieldsChanged: false,
+      })) {
+        await this.notifications.notify(tx, events, {
+          ...recipient,
+          boardId,
+          cardId: card.id,
+          cardTitle: card.title,
+          actorId,
+        });
+      }
       return result;
     });
   }
@@ -177,6 +194,22 @@ export class CardsService {
         (await dependencyCounts(tx, [cardId])).get(cardId),
       );
       events.emit({ type: 'card.updated', boardId, data: { card: result } });
+      const fields = Object.keys(changes).filter((field) => field !== 'assigneeId');
+      for (const recipient of recipientsForChange({
+        actorId,
+        assigneeBefore: current.assigneeId,
+        assigneeAfter: result.assigneeId,
+        otherFieldsChanged: fields.length > 0,
+      })) {
+        await this.notifications.notify(tx, events, {
+          ...recipient,
+          boardId,
+          cardId,
+          cardTitle: result.title,
+          actorId,
+          fields,
+        });
+      }
       return result;
     });
   }

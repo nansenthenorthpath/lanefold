@@ -1,6 +1,7 @@
 export interface BoardEvent {
   type: string;
   boardId: string;
+  userId?: string;
   data: Record<string, unknown>;
 }
 

@@ -10,6 +10,7 @@ import { HealthController } from './health.controller';
 import { SearchModule } from './search/search.module';
 import { ChecklistModule } from './checklist/checklist.module';
 import { CommentsModule } from './comments/comments.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { DependenciesModule } from './dependencies/dependencies.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -28,6 +29,7 @@ import { PrismaModule } from './prisma/prisma.module';
     DependenciesModule,
     ChecklistModule,
     CommentsModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
 })
