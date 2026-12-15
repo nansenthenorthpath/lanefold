@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { buildHighlight } from './highlight';
 import { decodeCursor, encodeCursor } from './search-cursor';
 import { parseSearchQuery, SearchFilters } from './search-query';
-import { BLOCKED_EXPRESSION, conditions, joinWhere, scoreExpression, TsQueries, whereClauses } from './search-sql';
+import { blockedJoin, conditions, joinWhere, scoreExpression, TsQueries, whereClauses } from './search-sql';
 import { FacetsDto, FacetValueDto, SearchResultDto } from './search.dto';
 
 interface PageRow {
@@ -169,7 +169,8 @@ export class SearchService {
     const valueColumns = selects.map((field) => Prisma.sql`c.custom->>${field.key}`);
     const [{ exists: hasDependencies } = { exists: false }] = await this.prisma.$queryRaw<{ exists: boolean }[]>`
       SELECT EXISTS (SELECT 1 FROM card_dependencies WHERE board_id = ${boardId}::uuid) AS exists`;
-    const blockedColumn = hasDependencies ? BLOCKED_EXPRESSION : Prisma.sql`false`;
+    const blockedColumn = hasDependencies ? Prisma.sql`bl.blocked_id IS NOT NULL` : Prisma.sql`false`;
+    const blockedFrom = hasDependencies ? blockedJoin(boardId) : Prisma.empty;
     const groupBy = Prisma.join(
       [
         Prisma.sql`1`,
@@ -188,10 +189,10 @@ export class SearchService {
     ];
     const [grouped, labelRows, members, labels] = await Promise.all([
       this.prisma.$queryRaw<Record<string, unknown>[]>`
-        SELECT c.assignee_id::text AS assignee, c.priority::text AS priority,
+        SELECT c.assignee_id AS assignee, c.priority AS priority,
                ${Prisma.join([...valueColumns.map((column, index) => Prisma.sql`${column} AS ${Prisma.raw(`v${index}`)}`), Prisma.sql`(${blockedColumn}) AS is_blocked`, Prisma.sql`(${failMask})::int AS fails`])},
                count(*) AS n
-        FROM cards c ${joinWhere(found.base)}
+        FROM cards c ${blockedFrom} ${joinWhere(found.base)}
         GROUP BY ${groupBy}, ${maskPosition}`,
       this.prisma.$queryRaw<{ value: string; count: bigint }[]>`
         SELECT l::text AS value, count(*) AS count

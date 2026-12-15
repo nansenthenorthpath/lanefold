@@ -54,11 +54,18 @@ function customCondition(filter: SearchFilters['custom'][number]): Prisma.Sql {
   return Prisma.sql`(c.custom ? ${filter.key} AND ${Prisma.join(bounds, ' AND ')})`;
 }
 
-export const BLOCKED_EXPRESSION = Prisma.sql`EXISTS (
-  SELECT 1 FROM card_dependencies d
+export const blockedExpression = (boardId: string): Prisma.Sql => Prisma.sql`c.id IN (
+  SELECT d.blocked_id FROM card_dependencies d
     JOIN cards b ON b.id = d.blocker_id
     LEFT JOIN columns col ON col.id = b.column_id
-  WHERE d.blocked_id = c.id AND b.archived_at IS NULL AND COALESCE(col.is_done, false) = false)`;
+  WHERE d.board_id = ${boardId}::uuid AND b.archived_at IS NULL AND COALESCE(col.is_done, false) = false)`;
+
+export const blockedJoin = (boardId: string): Prisma.Sql => Prisma.sql`LEFT JOIN (
+  SELECT DISTINCT d.blocked_id FROM card_dependencies d
+    JOIN cards b ON b.id = d.blocker_id
+    LEFT JOIN columns col ON col.id = b.column_id
+  WHERE d.board_id = ${boardId}::uuid AND b.archived_at IS NULL AND COALESCE(col.is_done, false) = false) bl
+  ON bl.blocked_id = c.id`;
 
 export interface Conditions {
   base: Prisma.Sql[];
@@ -103,7 +110,7 @@ export function conditions(boardId: string, filters: SearchFilters, asOf: string
   }
   const wanted = new Set(filters.blocked);
   if (wanted.size === 1)
-    result.blocked = wanted.has('yes') ? BLOCKED_EXPRESSION : Prisma.sql`NOT ${BLOCKED_EXPRESSION}`;
+    result.blocked = wanted.has('yes') ? blockedExpression(boardId) : Prisma.sql`NOT (${blockedExpression(boardId)})`;
   return result;
 }
 
