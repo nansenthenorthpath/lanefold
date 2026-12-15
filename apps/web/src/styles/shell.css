@@ -528,3 +528,23 @@
   color: var(--text-1);
   font-size: var(--fs-13);
 }
+
+.nav-item__keys {
+  display: inline-flex;
+  gap: 3px;
+}
+.keycap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-1) 6%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text-1) 12%, transparent);
+  color: var(--text-3);
+  font-family: var(--font-sans, inherit);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+}

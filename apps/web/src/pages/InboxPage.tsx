@@ -5,7 +5,13 @@ import { Skeleton } from '../components/Skeleton';
 import { ErrorState } from '../components/StateViews';
 import { useI18n } from '../i18n/i18n';
 import { useDescribe } from '../notifications/describe';
-import { useMarkAllRead, useMarkRead, useNotificationList, useUnreadCount, type NotificationItem } from '../notifications/use-notifications';
+import {
+  useMarkAllRead,
+  useMarkRead,
+  useNotificationList,
+  useUnreadCount,
+  type NotificationItem,
+} from '../notifications/use-notifications';
 import { Avatar } from '../ui/Avatar';
 import { usePageTitle } from '../ui/hooks';
 import { RelativeTime } from '../ui/RelativeTime';
@@ -34,7 +40,14 @@ export function InboxPage() {
       const key = dayKey(item.updatedAt);
       let group = result[result.length - 1];
       if (!group || group.key !== key) {
-        const label = key === today ? t('inbox.today') : key === yesterday ? t('inbox.yesterday') : new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(item.updatedAt));
+        const label =
+          key === today
+            ? t('inbox.today')
+            : key === yesterday
+              ? t('inbox.yesterday')
+              : new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(
+                  new Date(item.updatedAt),
+                );
         group = { key, label, items: [] };
         result.push(group);
       }
@@ -53,8 +66,15 @@ export function InboxPage() {
     <div className="screen">
       <h1 className="visually-hidden">{t('nav.inbox')}</h1>
       <div className="screen__bar">
-        <span className="screen__stat num">{unread > 0 ? t('inbox.unread', { count: unread }) : t('inbox.caughtUp')}</span>
-        <button type="button" className="btn btn--sm" disabled={unread === 0 || markAll.isPending} onClick={() => markAll.mutate()}>
+        <span className="screen__stat num">
+          {unread > 0 ? t('inbox.unread', { count: unread }) : t('inbox.caughtUp')}
+        </span>
+        <button
+          type="button"
+          className="btn btn--sm"
+          disabled={unread === 0 || markAll.isPending}
+          onClick={() => markAll.mutate()}
+        >
           <CheckCheck size={14} aria-hidden="true" />
           {t('notifications.readAll')}
         </button>
@@ -70,7 +90,9 @@ export function InboxPage() {
             ))}
           </div>
         )}
-        {list.isError && <ErrorState title={t('notifications.error')} error={list.error} onRetry={() => void list.refetch()} />}
+        {list.isError && (
+          <ErrorState title={t('notifications.error')} error={list.error} onRetry={() => void list.refetch()} />
+        )}
         {list.isSuccess && items.length === 0 && (
           <div className="empty">
             <p className="empty__title">{t('inbox.empty.title')}</p>
@@ -83,12 +105,22 @@ export function InboxPage() {
             <ul className="rows">
               {group.items.map((item) => (
                 <li key={item.id}>
-                  <button type="button" className={`row row--notice${item.read ? '' : ' is-unread'}`} onClick={() => open(item)}>
-                    <span className="row__dot" aria-label={item.read ? undefined : t('inbox.unreadMark')} role={item.read ? undefined : 'img'} />
+                  <button
+                    type="button"
+                    className={`row row--notice${item.read ? '' : ' is-unread'}`}
+                    onClick={() => open(item)}
+                  >
+                    <span
+                      className="row__dot"
+                      aria-label={item.read ? undefined : t('inbox.unreadMark')}
+                      role={item.read ? undefined : 'img'}
+                    />
                     <Avatar name={item.actorName ?? '·'} seed={item.id} size={24} />
                     <span className="row__main">
                       <span className="row__text">{describe(item)}</span>
-                      {item.kind === 'MENTION' && typeof item.summary.excerpt === 'string' && <span className="row__excerpt">{item.summary.excerpt}</span>}
+                      {item.kind === 'MENTION' && typeof item.summary.excerpt === 'string' && (
+                        <span className="row__excerpt">{item.summary.excerpt}</span>
+                      )}
                     </span>
                     <span className="row__meta">{item.boardName}</span>
                     <span className="row__meta num">
@@ -101,7 +133,12 @@ export function InboxPage() {
           </section>
         ))}
         {list.hasNextPage && (
-          <button type="button" className="btn btn--quiet" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+          <button
+            type="button"
+            className="btn btn--quiet"
+            disabled={list.isFetchingNextPage}
+            onClick={() => void list.fetchNextPage()}
+          >
             {t('notifications.loadMore')}
           </button>
         )}

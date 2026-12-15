@@ -1,6 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Ellipsis, Languages, LifeBuoy, LogOut, MoonStar, Pencil, Pin, PinOff, Plus, Settings, SunMedium, SunMoon } from 'lucide-react';
+import {
+  Check,
+  Ellipsis,
+  Languages,
+  LifeBuoy,
+  LogOut,
+  MoonStar,
+  Pencil,
+  Pin,
+  PinOff,
+  Plus,
+  Settings,
+  SunMedium,
+  SunMoon,
+} from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -8,6 +22,7 @@ import { z } from 'zod';
 import { api, unwrap } from '../api/client';
 import { authStore, useSession } from '../auth/auth-store';
 import { Dialog } from '../components/Dialog';
+import { useToast } from '../components/Toast';
 import { LOCALES, useI18n } from '../i18n/i18n';
 import { useUnreadCount } from '../notifications/use-notifications';
 import { useTheme, type ThemeChoice } from '../theme/theme';
@@ -24,6 +39,19 @@ interface Props {
   onPalette: () => void;
   onHelp: () => void;
   onNewBoard: () => void;
+}
+
+function Keys({ combo }: { combo: string }) {
+  const parts = combo.includes(' ') ? combo.split(' ') : combo.startsWith('⌘') ? ['⌘', combo.slice(1)] : [combo];
+  return (
+    <span className="nav-item__keys" aria-hidden="true">
+      {parts.map((part, index) => (
+        <kbd key={index} className="keycap">
+          {part}
+        </kbd>
+      ))}
+    </span>
+  );
 }
 
 function roving(event: KeyboardEvent<HTMLElement>) {
@@ -61,8 +89,12 @@ export function NavTree({ collapsed = false, onNavigate, onPalette, onHelp, onNe
       <>
         <Icon size={16} aria-hidden="true" />
         {!collapsed && <span className="nav-item__label">{label}</span>}
-        {!collapsed && nav.shortcut && !badge && <kbd className="nav-item__key">{nav.shortcut}</kbd>}
-        {badge > 0 && <span className="nav-badge num" aria-label={t('nav.unread', { count: badge })}>{badge > 99 ? '99+' : badge}</span>}
+        {!collapsed && nav.shortcut && !badge && <Keys combo={nav.shortcut} />}
+        {badge > 0 && (
+          <span className="nav-badge num" aria-label={t('nav.unread', { count: badge })}>
+            {badge > 99 ? '99+' : badge}
+          </span>
+        )}
       </>
     );
     if (nav.to) {
@@ -116,14 +148,21 @@ export function NavTree({ collapsed = false, onNavigate, onPalette, onHelp, onNe
         >
           <span className="tree-dot" style={{ background: boardColor(board.id) }} aria-hidden="true" />
           {!collapsed && <span className="tree-row__name">{board.name}</span>}
-          {board.wipAlert && <span className="wip-dot" role="img" aria-label={t('nav.wipAlert')} title={t('nav.wipAlert')} />}
+          {board.wipAlert && (
+            <span className="wip-dot" role="img" aria-label={t('nav.wipAlert')} title={t('nav.wipAlert')} />
+          )}
         </NavLink>
         {!collapsed && (
           <Popover
             label={t('nav.boardActions', { name: board.name })}
             placement="bottom-end"
             trigger={(props) => (
-              <button type="button" className="tree-row__more" aria-label={t('nav.boardActions', { name: board.name })} {...props}>
+              <button
+                type="button"
+                className="tree-row__more"
+                aria-label={t('nav.boardActions', { name: board.name })}
+                {...props}
+              >
                 <Ellipsis size={14} aria-hidden="true" />
               </button>
             )}
@@ -221,7 +260,7 @@ export function NavTree({ collapsed = false, onNavigate, onPalette, onHelp, onNe
         >
           <LifeBuoy size={16} aria-hidden="true" />
           {!collapsed && <span className="nav-item__label">{t('nav.help')}</span>}
-          {!collapsed && <kbd className="nav-item__key">?</kbd>}
+          {!collapsed && <Keys combo="?" />}
         </button>
         <UserMenu collapsed={collapsed} onNavigate={onNavigate} />
       </div>
@@ -237,7 +276,14 @@ function LanguageItem({ collapsed }: { collapsed: boolean }) {
       label={t('nav.language')}
       placement="top-start"
       trigger={(props) => (
-        <button type="button" data-roving className="nav-item" aria-label={`${t('nav.language')}: ${locale === 'uk' ? 'Українська' : 'English'}`} title={collapsed ? t('nav.language') : undefined} {...props}>
+        <button
+          type="button"
+          data-roving
+          className="nav-item"
+          aria-label={`${t('nav.language')}: ${locale === 'uk' ? 'Українська' : 'English'}`}
+          title={collapsed ? t('nav.language') : undefined}
+          {...props}
+        >
           <Languages size={16} aria-hidden="true" />
           {!collapsed && <span className="nav-item__label">{t('nav.language')}</span>}
           {!collapsed && <span className="nav-item__key">{locale.toUpperCase()}</span>}
@@ -292,7 +338,14 @@ function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
       label={t('nav.account')}
       placement="top-start"
       trigger={(props) => (
-        <button type="button" data-roving className="nav-item nav-item--user" aria-label={`${t('nav.account')}: ${user.name}`} title={collapsed ? user.name : undefined} {...props}>
+        <button
+          type="button"
+          data-roving
+          className="nav-item nav-item--user"
+          aria-label={`${t('nav.account')}: ${user.name}`}
+          title={collapsed ? user.name : undefined}
+          {...props}
+        >
           <Avatar name={user.name} seed={user.id} size={22} />
           {!collapsed && (
             <span className="nav-item__stack">
@@ -307,7 +360,14 @@ function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
         <>
           <div className="menu-label">{t('nav.theme')}</div>
           {THEMES.map(({ id, icon: Icon, key }) => (
-            <button key={id} type="button" role="menuitemradio" aria-checked={choice === id} className="menu-item" onClick={() => setChoice(id)}>
+            <button
+              key={id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={choice === id}
+              className="menu-item"
+              onClick={() => setChoice(id)}
+            >
               <Icon size={15} aria-hidden="true" />
               {t(key)}
               {choice === id && <Check size={14} className="menu-item__check" aria-hidden="true" />}
@@ -315,14 +375,29 @@ function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
           ))}
           <div className="menu-label">{t('settings.surface')}</div>
           {surfaces.map((id) => (
-            <button key={id} type="button" role="menuitemradio" aria-checked={style === id} className="menu-item" onClick={() => setStyle(id)}>
+            <button
+              key={id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={style === id}
+              className="menu-item"
+              onClick={() => setStyle(id)}
+            >
               <span className="menu-item__gap" />
               {t(`surface.${id}`)}
               {style === id && <Check size={14} className="menu-item__check" aria-hidden="true" />}
             </button>
           ))}
           <div className="menu-sep" role="separator" />
-          <button type="button" role="menuitem" className="menu-item" onClick={() => { close(); signOut(); }}>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            onClick={() => {
+              close();
+              signOut();
+            }}
+          >
             <LogOut size={15} aria-hidden="true" />
             {t('nav.signOut')}
           </button>
@@ -334,11 +409,16 @@ function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
 
 function RenameDialog({ board, onClose }: { board: { id: string; name: string }; onClose: () => void }) {
   const { t } = useI18n();
+  const toast = useToast();
   const queryClient = useQueryClient();
-  const schema = z.object({ name: z.string().trim().min(1, t('validation.nameRequired')).max(120, t('validation.nameTooLong')) });
+  const schema = z.object({
+    name: z.string().trim().min(1, t('validation.nameRequired')).max(120, t('validation.nameTooLong')),
+  });
   const form = useForm<{ name: string }>({ resolver: zodResolver(schema), defaultValues: { name: board.name } });
   const rename = useMutation({
-    mutationFn: (values: { name: string }) => unwrap(api.PATCH('/api/boards/{boardId}', { params: { path: { boardId: board.id } }, body: values })),
+    mutationFn: (values: { name: string }) =>
+      unwrap(api.PATCH('/api/boards/{boardId}', { params: { path: { boardId: board.id } }, body: values })),
+    onError: () => toast.show(t('error.generic'), 'error'),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['boards'] });
       await queryClient.invalidateQueries({ queryKey: ['board', board.id] });
@@ -350,13 +430,22 @@ function RenameDialog({ board, onClose }: { board: { id: string; name: string };
       <form onSubmit={form.handleSubmit((values) => rename.mutate(values))} noValidate>
         <div className="field">
           <label htmlFor="rename-board">{t('boards.nameLabel')}</label>
-          <input id="rename-board" className="input" autoFocus aria-invalid={form.formState.errors.name ? 'true' : 'false'} {...form.register('name')} />
+          <input
+            id="rename-board"
+            className="input"
+            autoFocus
+            aria-invalid={form.formState.errors.name ? 'true' : 'false'}
+            {...form.register('name')}
+          />
           <span className="field__error">{form.formState.errors.name?.message}</span>
         </div>
-        {rename.isError && <div className="form-alert" role="alert">{t('error.generic')}</div>}
         <div className="dialog__actions">
-          <button type="button" className="btn" onClick={onClose}>{t('common.cancel')}</button>
-          <button type="submit" className="btn btn--primary" disabled={rename.isPending}>{t('common.save')}</button>
+          <button type="button" className="btn" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button type="submit" className="btn btn--primary" disabled={rename.isPending}>
+            {t('common.save')}
+          </button>
         </div>
       </form>
     </Dialog>

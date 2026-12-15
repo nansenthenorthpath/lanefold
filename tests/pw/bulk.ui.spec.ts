@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { addCards, createFixture, openBoard, OWNER, signInAs, type Fixture } from './support/api';
+import { addCards, createFixture, openBoard, openInbox, OWNER, signInAs, type Fixture } from './support/api';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -153,16 +153,11 @@ test('runs a large action in the background with progress and a notification', a
     const banner = page.locator('.bulkbanner');
     await expect(banner).toBeVisible();
     await expect(banner.getByText('560 changed, 0 not changed.')).toBeVisible({ timeout: 120_000 });
-    await expect(page.getByRole('button', { name: /Open notifications/ })).toBeVisible();
-    await page.getByRole('button', { name: /Open notifications/ }).click();
-    await expect(
-      page
-        .getByRole('dialog', { name: 'Notifications' })
-        .getByText('Bulk action finished: 560 changed, 0 not changed')
-        .first(),
-    ).toBeVisible();
     await banner.getByRole('button', { name: 'View report' }).click();
     await expect(page.getByRole('dialog', { name: 'Bulk action report' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await openInbox(page);
+    await expect(page.getByText('Bulk action finished: 560 changed, 0 not changed').first()).toBeVisible();
   } finally {
     await fixture.cleanup();
   }

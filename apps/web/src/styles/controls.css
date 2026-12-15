@@ -295,25 +295,26 @@ kbd.nav-item__key {
 .toasts {
   position: fixed;
   z-index: 90;
-  left: 50%;
+  right: var(--s-6);
   bottom: var(--s-6);
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--s-2);
-  width: min(460px, calc(100vw - var(--s-6)));
+  width: min(380px, calc(100vw - var(--s-6)));
   pointer-events: none;
-}
-.shell--phone ~ .toasts,
-.toasts {
-  bottom: calc(var(--s-6) + env(safe-area-inset-bottom));
 }
 @media (max-width: 760px) {
   .toasts {
+    right: var(--s-3);
     bottom: calc(var(--tabbar-height) + var(--s-8) + env(safe-area-inset-bottom));
   }
 }
 .toast {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  animation: toast-in 0.28s var(--ease-out);
   display: flex;
   align-items: center;
   gap: var(--s-3);
@@ -323,8 +324,9 @@ kbd.nav-item__key {
   box-shadow: var(--e3);
   pointer-events: auto;
 }
-.toast--error {
-  box-shadow: inset 3px 0 0 var(--red), var(--e3);
+.toast__icon {
+  flex: none;
+  color: var(--red);
 }
 .toast__text {
   flex: 1;
@@ -346,4 +348,23 @@ kbd.nav-item__key {
   font-family: var(--font-mono);
   font-size: var(--fs-12);
   opacity: 0.7;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+select.select,
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: calc(var(--s-3) + 22px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238a9496' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--s-3) center;
+  background-size: 12px;
+  text-overflow: ellipsis;
 }

@@ -113,7 +113,10 @@ describe('boards page', () => {
 
   it('uses Ukrainian plural forms for the board and card counts', async () => {
     window.localStorage.setItem('lanefold.locale', 'uk');
-    calls.get.mockResolvedValue([summary({ name: 'Дошка', role: 'EDITOR', cardCount: 22 }), summary({ id: 'b2', name: 'Друга', cardCount: 5 })]);
+    calls.get.mockResolvedValue([
+      summary({ name: 'Дошка', role: 'EDITOR', cardCount: 22 }),
+      summary({ id: 'b2', name: 'Друга', cardCount: 5 }),
+    ]);
     renderPage(<BoardsPage />);
     expect(await screen.findByText('2 дошки')).toBeInTheDocument();
     expect(screen.getByText('22 картки')).toBeInTheDocument();

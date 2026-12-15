@@ -32,12 +32,12 @@ async function readFirstLine(path: string): Promise<string> {
     const end = buffer.search(/\r?\n/);
     if (end !== -1) {
       stream.destroy();
-      return buffer.slice(0, end).replace(/^﻿/, '');
+      return buffer.slice(0, end).replace(/^\uFEFF/, '');
     }
     if (buffer.length > 65536) break;
   }
   stream.destroy();
-  return buffer.replace(/^﻿/, '');
+  return buffer.replace(/^\uFEFF/, '');
 }
 
 export function rowStream(path: string, delimiter: string) {

@@ -92,7 +92,7 @@ export class ImportsController {
     const headers = row.headers as string[];
     response.setHeader('Content-Type', 'text/csv; charset=utf-8');
     response.setHeader('Content-Disposition', 'attachment; filename="import-errors.csv"');
-    response.write('﻿' + stringify([['row', 'field', 'reason', ...headers]]));
+    response.write('\uFEFF' + stringify([['row', 'field', 'reason', ...headers]]));
     let after = BigInt(0);
     for (;;) {
       const batch = await this.prisma.importError.findMany({

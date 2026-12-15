@@ -548,6 +548,7 @@ export const en = {
   'palette.group.cards': 'Cards on this board',
   'offline.banner': 'You are offline. The board is read-only until the connection returns.',
   'offline.retry': 'Try again',
+  'preview.label': 'Sample board. Drag the cards between columns.',
 } satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

@@ -649,3 +649,31 @@
 .datatable__clip {
   max-width: 320px;
 }
+
+.preview__card {
+  cursor: grab;
+  touch-action: none;
+  transition: box-shadow 0.15s;
+}
+.preview__card:hover {
+  box-shadow: var(--e2);
+}
+.preview__card.is-dragging {
+  opacity: 0.35;
+}
+.preview__card.is-overlay {
+  cursor: grabbing;
+  transform: scale(1.03) rotate(1.5deg);
+  box-shadow: var(--e3);
+}
+.preview__col {
+  min-height: 120px;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.preview__col.is-over {
+  background: var(--accent-soft);
+}
+.preview__col.is-blocked {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+  cursor: not-allowed;
+}

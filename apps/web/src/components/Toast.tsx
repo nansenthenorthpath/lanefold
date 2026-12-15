@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { TriangleAlert } from 'lucide-react';
 import { useI18n } from '../i18n/i18n';
 
 interface ToastItem {
@@ -6,6 +7,7 @@ interface ToastItem {
   message: string;
   tone: 'error' | 'info';
   undo?: () => void;
+  duration?: number;
 }
 
 interface Options {
@@ -18,6 +20,7 @@ interface Toasts {
   undoLast: () => boolean;
 }
 
+const COOLDOWN = 4000;
 const Context = createContext<Toasts | null>(null);
 let nextId = 1;
 
@@ -30,6 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const [items, setItems] = useState<ToastItem[]>([]);
   const undoStack = useRef<{ id: number; run: () => void }[]>([]);
+  const recent = useRef(new Map<string, number>());
 
   const dismiss = useCallback((id: number) => {
     setItems((current) => current.filter((item) => item.id !== id));
@@ -37,13 +41,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const show = useCallback((message: string, tone: ToastItem['tone'] = 'info', options: Options = {}) => {
+    const now = Date.now();
+    const last = recent.current.get(message);
+    if (last !== undefined && now - last < COOLDOWN && !options.undo) return;
+    recent.current.set(message, now);
     const id = nextId++;
-    setItems((current) => [...current.slice(-2), { id, message, tone, undo: options.undo }]);
+    const duration = options.duration ?? (options.undo ? 8000 : tone === 'error' ? 6000 : 4500);
+    setItems((current) => [...current.slice(-2), { id, message, tone, undo: options.undo, duration }]);
     if (options.undo) undoStack.current = [...undoStack.current.slice(-9), { id, run: options.undo }];
-    window.setTimeout(
-      () => setItems((current) => current.filter((item) => item.id !== id)),
-      options.duration ?? (options.undo ? 8000 : 6000),
-    );
+    window.setTimeout(() => setItems((current) => current.filter((item) => item.id !== id)), duration);
   }, []);
 
   const undoLast = useCallback(() => {
@@ -78,7 +84,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {items.map((item) => (
-          <div key={item.id} className={`toast toast--${item.tone}`}>
+          <div
+            key={item.id}
+            className={`toast toast--${item.tone}`}
+            role={item.tone === 'error' ? 'alert' : undefined}
+          >
+            {item.tone === 'error' && <TriangleAlert size={16} className="toast__icon" aria-hidden="true" />}
             <span className="toast__text">{item.message}</span>
             {item.undo && (
               <button

@@ -288,10 +288,14 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
             )}
             <div className="field">
               <label htmlFor="card-title">{t('card.fieldTitle')}</label>
-              <input
+              <textarea
                 id="card-title"
-                className="input"
+                className="input input--area input--title"
+                rows={1}
                 disabled={!canEdit}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.preventDefault();
+                }}
                 aria-invalid={errors.title ? 'true' : 'false'}
                 {...form.register('title')}
               />

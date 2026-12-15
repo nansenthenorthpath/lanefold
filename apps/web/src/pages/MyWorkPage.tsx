@@ -33,7 +33,9 @@ export function MyWorkPage() {
             ))}
           </div>
         )}
-        {work.isError && <ErrorState title={t('myWork.error')} error={work.error} onRetry={() => void work.refetch()} />}
+        {work.isError && (
+          <ErrorState title={t('myWork.error')} error={work.error} onRetry={() => void work.refetch()} />
+        )}
         {work.isSuccess && items.length === 0 && (
           <div className="empty">
             <p className="empty__title">{t('myWork.empty.title')}</p>
@@ -55,15 +57,27 @@ export function MyWorkPage() {
                 {rows.map((item) => (
                   <li key={item.id}>
                     <Link to={`/boards/${item.boardId}?card=${item.id}`} className="row">
-                      <span className={`prio prio--${item.priority.toLowerCase()}`} title={t(`priority.${item.priority}` as 'priority.LOW')} role="img" aria-label={t(`priority.${item.priority}` as 'priority.LOW')} />
+                      <span
+                        className={`prio prio--${item.priority.toLowerCase()}`}
+                        title={t(`priority.${item.priority}` as 'priority.LOW')}
+                        role="img"
+                        aria-label={t(`priority.${item.priority}` as 'priority.LOW')}
+                      />
                       <span className="row__main">
                         <span className="row__text">{item.title}</span>
                       </span>
                       <span className="row__meta">
-                        <span className="tree-dot" style={{ background: boardColor(item.boardId) }} aria-hidden="true" /> {item.boardName} · {item.columnName}
+                        <span
+                          className="tree-dot"
+                          style={{ background: boardColor(item.boardId) }}
+                          aria-hidden="true"
+                        />{' '}
+                        {item.boardName} · {item.columnName}
                       </span>
                       {item.deadline && (
-                        <span className={`row__meta num${bucket === 'overdue' ? ' is-late' : ''}`}>{date.day(new Date(item.deadline))}</span>
+                        <span className={`row__meta num${bucket === 'overdue' ? ' is-late' : ''}`}>
+                          {date.day(new Date(item.deadline))}
+                        </span>
                       )}
                     </Link>
                   </li>
