@@ -24,13 +24,13 @@ export class CardMovesService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  async move(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
+  async move(cardId: string, actorId: string | null, dto: MoveCardDto, source?: string): Promise<CardDto> {
     if (dto.afterId === cardId)
       throw new AppException(400, 'VALIDATION_FAILED', 'A card cannot be placed after itself');
-    return retryWhileRelocated(() => this.attempt(cardId, actorId, dto));
+    return retryWhileRelocated(() => this.attempt(cardId, actorId, dto, source));
   }
 
-  private attempt(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
+  private attempt(cardId: string, actorId: string | null, dto: MoveCardDto, source?: string): Promise<CardDto> {
     return this.transactions.run(async (tx, events) => {
       const probe = await tx.card.findUnique({
         where: { id: cardId },
@@ -104,6 +104,7 @@ export class CardMovesService {
           boardId: card.boardId,
           actorId,
           kind: 'moved',
+          source: source ?? null,
           changes: crossing
             ? { columnId: { from: sourceId, to: dto.columnId } }
             : { position: { from: card.position, to: position } },

@@ -11,8 +11,11 @@ import { SearchModule } from './search/search.module';
 import { ChecklistModule } from './checklist/checklist.module';
 import { CommentsModule } from './comments/comments.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { LifecycleModule } from './lifecycle/lifecycle.module';
+import { BulkModule, BulkWorkerModule } from './bulk/bulk.module';
+import { QueueModule } from './queue/queue.module';
 import { DependenciesModule } from './dependencies/dependencies.module';
-import { RealtimeModule } from './realtime/realtime.module';
+import { RealtimeModule, RealtimeServerModule } from './realtime/realtime.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -23,6 +26,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     AccessModule,
     RealtimeModule,
+    RealtimeServerModule,
     BoardsModule,
     CardsModule,
     SearchModule,
@@ -30,6 +34,10 @@ import { PrismaModule } from './prisma/prisma.module';
     ChecklistModule,
     CommentsModule,
     NotificationsModule,
+    LifecycleModule,
+    QueueModule,
+    BulkModule,
+    ...(process.env.EMBEDDED_WORKER === 'true' ? [BulkWorkerModule] : []),
   ],
   controllers: [HealthController],
 })

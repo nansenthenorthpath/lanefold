@@ -4,6 +4,7 @@ import { isUUID } from 'class-validator';
 import { AppException } from '../common/errors/app-exception';
 import { keyBetween } from '../ordering/fractional-index';
 import { PrismaService } from '../prisma/prisma.service';
+import { EventSink } from '../realtime/events';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { assertAssignee, assertColumn, assertLabels } from './card-references';
@@ -43,6 +44,8 @@ function decodeActivityCursor(value: string): { at: string; id: string } {
   }
   throw new AppException(400, 'INVALID_CURSOR', 'The page cursor is not valid. Start from the first page');
 }
+
+export type PatchInput = Omit<UpdateCardDto, 'version'> & { version?: number };
 
 const WITH_LABELS = { labels: { select: { labelId: true } } } as const;
 
@@ -120,10 +123,23 @@ export class CardsService {
   }
 
   update(cardId: string, actorId: string, dto: UpdateCardDto): Promise<CardDto> {
-    return this.transactions.run(async (tx, events) => {
+    return this.transactions.run((tx, events) => this.applyPatch(tx, events, cardId, actorId, dto, {}));
+  }
+
+  async applyPatch(
+    tx: Tx,
+    events: EventSink,
+    cardId: string,
+    actorId: string | null,
+    dto: PatchInput,
+    options: { source?: string; ignoreVersion?: boolean },
+  ): Promise<CardDto> {
+    {
+      if (options.ignoreVersion) await tx.$queryRaw`SELECT id FROM cards WHERE id = ${cardId}::uuid FOR UPDATE`;
       const current = await tx.card.findUnique({ where: { id: cardId }, include: WITH_LABELS });
       if (!current) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
-      if (current.version !== dto.version) throw await this.conflict(tx, current);
+      const expectedVersion = options.ignoreVersion ? current.version : (dto.version ?? current.version);
+      if (current.version !== expectedVersion) throw await this.conflict(tx, current);
 
       const { boardId } = current;
       const changes: Record<string, { from: unknown; to: unknown }> = {};
@@ -175,7 +191,7 @@ export class CardsService {
         return toCardDto(current, (await dependencyCounts(tx, [cardId])).get(cardId));
 
       const updated = await tx.card.updateMany({
-        where: { id: cardId, version: dto.version },
+        where: { id: cardId, version: expectedVersion },
         data: { ...data, version: { increment: 1 }, updatedAt: new Date() },
       });
       if (updated.count === 0) {
@@ -187,7 +203,14 @@ export class CardsService {
         await tx.cardLabel.createMany({ data: labelIds.map((labelId) => ({ cardId, labelId, boardId })) });
       }
       await tx.cardActivity.create({
-        data: { cardId, boardId, actorId, kind: 'updated', changes: changes as Prisma.InputJsonObject },
+        data: {
+          cardId,
+          boardId,
+          actorId,
+          kind: 'updated',
+          source: options.source ?? null,
+          changes: changes as Prisma.InputJsonObject,
+        },
       });
       const result = toCardDto(
         await tx.card.findUniqueOrThrow({ where: { id: cardId }, include: WITH_LABELS }),
@@ -211,7 +234,7 @@ export class CardsService {
         });
       }
       return result;
-    });
+    }
   }
 
   remove(cardId: string): Promise<void> {
