@@ -78,3 +78,11 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Login.** A wrong password and an unknown e-mail return the same 401 and take about the same time, because the password check always runs (against a throw-away hash for unknown users). Tokens are short-lived JWTs carrying only the user id; membership and role are read from the database on every request, so removing someone from a board takes effect immediately instead of when their token expires.
 
 **Trade-off.** One extra indexed lookup per request for the membership check, in return for no stale roles.
+
+## 2026-12-15 — Card edits: optimistic version, history in the same transaction
+
+**Decision.** Every edit carries the `version` the client last saw. The update is a compare-and-set (`UPDATE ... WHERE id = ? AND version = ?`), so of several parallel edits exactly one wins and the others get `409 CARD_CONFLICT` with the current card in the body, which the UI can show in a conflict dialog. An edit that changes nothing does not bump the version and writes no history. The history row is written in the same transaction as the change, so a card can never change without a record of it.
+
+**Creating cards.** The column row is locked (`FOR UPDATE`) while the WIP limit is checked, so two simultaneous creates cannot both take the last slot; the database CHECK stays as the final backstop. New cards go to the end of the column.
+
+**Custom fields.** Values are validated against the board's field definitions (type, select options, real calendar dates) and `null` clears a value. Deleting a field removes its key from every card of the board in the same transaction.
