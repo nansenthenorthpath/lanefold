@@ -1,0 +1,109 @@
+import { Injectable } from '@nestjs/common';
+import { AppException } from '../common/errors/app-exception';
+import { keyBetween, needsRebalance, spreadKeys } from '../ordering/fractional-index';
+import { Tx, TransactionRunner } from '../prisma/transaction-runner';
+import { neighbourKeys } from './card-move';
+import { toCardDto } from './card-mapper';
+import { CardDto } from './cards.dto';
+import { MoveCardDto } from './move-card.dto';
+
+interface LockedColumn {
+  id: string;
+  card_count: number;
+  wip_limit: number | null;
+}
+
+@Injectable()
+export class CardMovesService {
+  constructor(private readonly transactions: TransactionRunner) {}
+
+  move(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
+    if (dto.afterId === cardId)
+      throw new AppException(400, 'VALIDATION_FAILED', 'A card cannot be placed after itself');
+    return this.transactions.run(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM cards WHERE id = ${cardId}::uuid FOR UPDATE`;
+      const card = await tx.card.findUnique({ where: { id: cardId } });
+      if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
+      if (card.archivedAt || !card.columnId) {
+        throw new AppException(422, 'CARD_ARCHIVED', 'Restore the card before moving it');
+      }
+
+      const target = await tx.column.findFirst({
+        where: { id: dto.columnId, boardId: card.boardId },
+        select: { id: true },
+      });
+      if (!target) throw new AppException(422, 'REFERENCE_INVALID', 'The column does not belong to this board');
+
+      const sourceId = card.columnId;
+      const crossing = sourceId !== dto.columnId;
+      const locked = await lockColumns(tx, [...new Set([sourceId, dto.columnId])]);
+      const targetColumn = locked.find((column) => column.id === dto.columnId);
+      if (crossing && targetColumn?.wip_limit != null && targetColumn.card_count >= targetColumn.wip_limit) {
+        throw new AppException(409, 'WIP_LIMIT_REACHED', `This column allows at most ${targetColumn.wip_limit} cards`, {
+          wipLimit: targetColumn.wip_limit,
+        });
+      }
+
+      const siblings = await tx.card.findMany({
+        where: { columnId: dto.columnId, archivedAt: null, id: { not: cardId } },
+        orderBy: { position: 'asc' },
+        select: { id: true, position: true },
+      });
+      let afterPosition: string | null | undefined;
+      if (dto.afterId === undefined) afterPosition = undefined;
+      else if (dto.afterId === null) afterPosition = null;
+      else {
+        const after = siblings.find((sibling) => sibling.id === dto.afterId);
+        if (!after)
+          throw new AppException(422, 'REFERENCE_INVALID', 'The card to place this one after is not in that column');
+        afterPosition = after.position;
+      }
+
+      const { lower, upper } = neighbourKeys(
+        siblings.map((sibling) => sibling.position),
+        afterPosition,
+      );
+      let position = keyBetween(lower, upper);
+      if (needsRebalance(position)) position = await respread(tx, siblings, lower);
+
+      await tx.card.update({
+        where: { id: cardId },
+        data: { columnId: dto.columnId, position, updatedAt: new Date() },
+      });
+      await tx.cardActivity.create({
+        data: {
+          cardId,
+          boardId: card.boardId,
+          actorId,
+          kind: 'moved',
+          changes: crossing
+            ? { columnId: { from: sourceId, to: dto.columnId } }
+            : { position: { from: card.position, to: position } },
+        },
+      });
+      const moved = await tx.card.findUniqueOrThrow({
+        where: { id: cardId },
+        include: { labels: { select: { labelId: true } } },
+      });
+      return toCardDto(moved);
+    });
+  }
+}
+
+async function lockColumns(tx: Tx, ids: string[]): Promise<LockedColumn[]> {
+  return tx.$queryRaw<LockedColumn[]>`
+    SELECT id, card_count, wip_limit FROM columns WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+}
+
+async function respread(tx: Tx, siblings: { id: string; position: string }[], lower: string | null): Promise<string> {
+  const slot = lower === null ? 0 : siblings.filter((sibling) => sibling.position <= lower).length;
+  const keys = spreadKeys(siblings.length + 1);
+  const ids = siblings.map((sibling) => sibling.id);
+  const finalKeys = siblings.map((_, index) => keys[index < slot ? index : index + 1] ?? '');
+  await tx.$executeRaw`UPDATE cards SET position = id::text WHERE id = ANY(${ids}::uuid[])`;
+  await tx.$executeRaw`
+    UPDATE cards SET position = data.position
+    FROM unnest(${ids}::uuid[], ${finalKeys}::text[]) AS data(id, position)
+    WHERE cards.id = data.id`;
+  return keys[slot] ?? '';
+}

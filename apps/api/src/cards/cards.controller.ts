@@ -4,12 +4,17 @@ import { Access, AccessContext } from '../access/access-context';
 import { BoardAccess } from '../access/board-access.decorator';
 import { AuthUser, CurrentUser } from '../auth/auth-user';
 import { ActivityPageDto, CardDto, CreateCardDto, UpdateCardDto } from './cards.dto';
+import { CardMovesService } from './card-moves.service';
 import { CardsService } from './cards.service';
+import { MoveCardDto } from './move-card.dto';
 
 @ApiTags('cards')
 @Controller()
 export class CardsController {
-  constructor(private readonly cards: CardsService) {}
+  constructor(
+    private readonly cards: CardsService,
+    private readonly moves: CardMovesService,
+  ) {}
 
   @Post('boards/:boardId/cards')
   @BoardAccess('card.write')
@@ -34,6 +39,18 @@ export class CardsController {
     @Body() dto: UpdateCardDto,
   ): Promise<CardDto> {
     return this.cards.update(id, user.id, dto);
+  }
+
+  @Post('cards/:id/move')
+  @HttpCode(200)
+  @BoardAccess('card.write', 'card')
+  @ApiOkResponse({ type: CardDto })
+  move(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: MoveCardDto,
+  ): Promise<CardDto> {
+    return this.moves.move(id, user.id, dto);
   }
 
   @Delete('cards/:id')
