@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- Registration with e-mail confirmation: `/register`, `/verify-email` (six digit code, 15 minutes, 5 attempts, resend countdown), a demo-only on-screen code card controlled by `MAIL_PREVIEW`, and a first-board template picker for accounts with no boards. Sign-in is refused with `EMAIL_NOT_VERIFIED` until the address is confirmed; existing accounts stay verified.
+
 ## [1.0.0] - 2026-12-15
 
 First release.
