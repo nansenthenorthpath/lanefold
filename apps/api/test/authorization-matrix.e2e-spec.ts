@@ -13,6 +13,7 @@ interface Fixture {
   columnId: string;
   spareColumnId: string;
   cardId: string;
+  otherCardId: string;
   fieldId: string;
   viewerId: string;
   candidateEmail: string;
@@ -149,6 +150,27 @@ const routes: Route[] = [
   { method: 'get', path: '/api/cards/:id/activity', need: 'read', url: (f) => `/api/cards/${f.cardId}/activity` },
   {
     method: 'get',
+    path: '/api/cards/:id/dependencies',
+    need: 'read',
+    url: (f) => `/api/cards/${f.cardId}/dependencies`,
+  },
+  {
+    method: 'post',
+    path: '/api/cards/:id/blocks',
+    need: 'write',
+    url: (f) => `/api/cards/${f.cardId}/blocks`,
+    body: (f) => ({ blockedId: f.otherCardId }),
+    success: 200,
+  },
+  {
+    method: 'delete',
+    path: '/api/cards/:id/blocks/:blockedId',
+    need: 'write',
+    url: (f) => `/api/cards/${f.cardId}/blocks/${f.otherCardId}`,
+    success: 204,
+  },
+  {
+    method: 'get',
     path: '/api/boards/:boardId/cards/search',
     need: 'read',
     url: (f) => `/api/boards/${f.boardId}/cards/search?q=card`,
@@ -195,6 +217,10 @@ describe('authorization matrix', () => {
     const card = await ctx.prisma.card.create({
       data: { boardId: board.id, columnId: column.id, title: 'A card', position: 'M', createdBy: users.owner.id },
     });
+    const other = await ctx.prisma.card.create({
+      data: { boardId: board.id, columnId: column.id, title: 'Another card', position: 'T', createdBy: users.owner.id },
+    });
+    await ctx.prisma.cardDependency.create({ data: { blockerId: card.id, blockedId: other.id, boardId: board.id } });
     const field = await ctx.prisma.customField.create({
       data: { boardId: board.id, key: 'severity', name: 'Severity', type: 'TEXT' },
     });
@@ -203,6 +229,7 @@ describe('authorization matrix', () => {
       columnId: column.id,
       spareColumnId: spare.id,
       cardId: card.id,
+      otherCardId: other.id,
       fieldId: field.id,
       viewerId: users.viewer.id,
       candidateEmail: candidate.email,
@@ -236,7 +263,7 @@ describe('authorization matrix', () => {
       const data = await fixture();
       const unknown = '3f1d3a52-6b1a-4c6e-9d57-0d3d2f6a9a11';
       const original = route.url(data);
-      const real = [data.boardId, data.columnId, data.spareColumnId, data.cardId, data.fieldId];
+      const real = [data.boardId, data.columnId, data.spareColumnId, data.cardId, data.otherCardId, data.fieldId];
       const swap = (replacement: string) => {
         let url = original;
         for (const id of real) url = url.replace(id, replacement);
