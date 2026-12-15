@@ -23,6 +23,7 @@ test.describe('undo', () => {
           y: box!.y + 160,
         });
         await expect(doing.locator('article', { hasText: title })).toHaveCount(1);
+        await expect(page.getByRole('status').filter({ hasText: `“${title}” moved to Doing` })).toBeVisible();
       }
       await expect(todo.locator('article')).toHaveCount(0);
 
