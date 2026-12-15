@@ -117,6 +117,8 @@ model Card {
   version     Int            @default(1)
   archivedAt  DateTime?      @map("archived_at") @db.Timestamptz(6)
   labelIds    String[]       @default([]) @map("label_ids") @db.Uuid
+  checklistTotal Int         @default(0) @map("checklist_total")
+  checklistDone  Int         @default(0) @map("checklist_done")
   externalId  String?        @map("external_id")
   createdBy   String?        @map("created_by") @db.Uuid
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -181,4 +183,17 @@ model CardDependency {
   @@id([blockerId, blockedId])
   @@index([blockedId])
   @@map("card_dependencies")
+}
+
+model ChecklistItem {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardId    String   @map("card_id") @db.Uuid
+  boardId   String   @map("board_id") @db.Uuid
+  text      String
+  done      Boolean  @default(false)
+  position  String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([cardId, position])
+  @@map("checklist_items")
 }

@@ -324,6 +324,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards/{id}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ChecklistController_list"];
+        put?: never;
+        post: operations["ChecklistController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["ChecklistController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["ChecklistController_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -473,6 +505,10 @@ export interface components {
             archivedAt: string | null;
             createdAt: string;
             updatedAt: string;
+            /** @description Number of checklist items */
+            checklistTotal: number;
+            /** @description Number of checked checklist items */
+            checklistDone: number;
             /** @description Blockers that are not archived and not in a completing column */
             openBlockers: number;
             /** @description How many cards this card blocks */
@@ -595,6 +631,35 @@ export interface components {
              * @description The card that will be blocked by this card
              */
             blockedId: string;
+        };
+        ChecklistItemDto: {
+            /** Format: uuid */
+            id: string;
+            text: string;
+            done: boolean;
+            position: string;
+        };
+        ChecklistDto: {
+            items: components["schemas"]["ChecklistItemDto"][];
+            total: number;
+            done: number;
+        };
+        CreateChecklistItemDto: {
+            text: string;
+            /**
+             * Format: uuid
+             * @description Place after this item; null puts it first; omitted puts it last
+             */
+            afterId?: string | null;
+        };
+        UpdateChecklistItemDto: {
+            text?: string;
+            done?: boolean;
+            /**
+             * Format: uuid
+             * @description Move after this item; null moves it first
+             */
+            afterId?: string | null;
         };
     };
     responses: never;
@@ -1396,6 +1461,124 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChecklistController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChecklistController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChecklistItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistItemDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChecklistController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChecklistController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChecklistItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistItemDto"];
+                };
             };
             /** @description The user has no access to this board or the role is too low */
             403: {

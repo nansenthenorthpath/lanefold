@@ -14,6 +14,7 @@ interface Fixture {
   spareColumnId: string;
   cardId: string;
   otherCardId: string;
+  itemId: string;
   fieldId: string;
   viewerId: string;
   candidateEmail: string;
@@ -169,6 +170,29 @@ const routes: Route[] = [
     url: (f) => `/api/cards/${f.cardId}/blocks/${f.otherCardId}`,
     success: 204,
   },
+  { method: 'get', path: '/api/cards/:id/checklist', need: 'read', url: (f) => `/api/cards/${f.cardId}/checklist` },
+  {
+    method: 'post',
+    path: '/api/cards/:id/checklist',
+    need: 'write',
+    url: (f) => `/api/cards/${f.cardId}/checklist`,
+    body: () => ({ text: 'New item' }),
+    success: 201,
+  },
+  {
+    method: 'patch',
+    path: '/api/checklist-items/:id',
+    need: 'write',
+    url: (f) => `/api/checklist-items/${f.itemId}`,
+    body: () => ({ done: true }),
+  },
+  {
+    method: 'delete',
+    path: '/api/checklist-items/:id',
+    need: 'write',
+    url: (f) => `/api/checklist-items/${f.itemId}`,
+    success: 204,
+  },
   {
     method: 'get',
     path: '/api/boards/:boardId/cards/search',
@@ -221,6 +245,9 @@ describe('authorization matrix', () => {
       data: { boardId: board.id, columnId: column.id, title: 'Another card', position: 'T', createdBy: users.owner.id },
     });
     await ctx.prisma.cardDependency.create({ data: { blockerId: card.id, blockedId: other.id, boardId: board.id } });
+    const item = await ctx.prisma.checklistItem.create({
+      data: { cardId: card.id, boardId: board.id, text: 'Step', position: 'M' },
+    });
     const field = await ctx.prisma.customField.create({
       data: { boardId: board.id, key: 'severity', name: 'Severity', type: 'TEXT' },
     });
@@ -230,6 +257,7 @@ describe('authorization matrix', () => {
       spareColumnId: spare.id,
       cardId: card.id,
       otherCardId: other.id,
+      itemId: item.id,
       fieldId: field.id,
       viewerId: users.viewer.id,
       candidateEmail: candidate.email,
@@ -263,7 +291,15 @@ describe('authorization matrix', () => {
       const data = await fixture();
       const unknown = '3f1d3a52-6b1a-4c6e-9d57-0d3d2f6a9a11';
       const original = route.url(data);
-      const real = [data.boardId, data.columnId, data.spareColumnId, data.cardId, data.otherCardId, data.fieldId];
+      const real = [
+        data.boardId,
+        data.columnId,
+        data.spareColumnId,
+        data.cardId,
+        data.otherCardId,
+        data.itemId,
+        data.fieldId,
+      ];
       const swap = (replacement: string) => {
         let url = original;
         for (const id of real) url = url.replace(id, replacement);

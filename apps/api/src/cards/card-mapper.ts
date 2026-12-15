@@ -21,6 +21,8 @@ export function toCardDto(card: CardWithLabels, counts: DependencyCounts = NO_DE
     archivedAt: card.archivedAt?.toISOString() ?? null,
     createdAt: card.createdAt.toISOString(),
     updatedAt: card.updatedAt.toISOString(),
+    checklistTotal: card.checklistTotal,
+    checklistDone: card.checklistDone,
     openBlockers: counts.openBlockers,
     blocks: counts.blocks,
   };

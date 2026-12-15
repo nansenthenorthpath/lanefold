@@ -15,6 +15,12 @@ export function HistoryList({ board, items, hasMore, loadingMore, onLoadMore }: 
   const { t, locale } = useI18n();
   const { show, fieldName, memberName, columnName } = useFormat(board);
 
+  const checklistLine = (changes: { action?: string; text?: string; from?: string }) =>
+    t(`history.checklist.${changes.action ?? 'added'}` as 'history.checklist.added', {
+      text: changes.text ?? '',
+      from: changes.from ?? '',
+    });
+
   return (
     <div className="history">
       {items.length === 0 && <p className="column__note">{t('card.historyEmpty')}</p>}
@@ -35,6 +41,8 @@ export function HistoryList({ board, items, hasMore, loadingMore, onLoadMore }: 
                 {item.kind === 'archived' && t('history.archived')}
                 {item.kind === 'restored' && t('history.restored')}
                 {item.kind === 'dependency' && t('history.dependency')}
+                {item.kind === 'checklist' &&
+                  checklistLine(item.changes as { action?: string; text?: string; from?: string })}
                 <time className="history__time" dateTime={item.createdAt}>
                   {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
                     new Date(item.createdAt),

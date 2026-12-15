@@ -125,6 +125,17 @@ export function applyBoardEvent(client: QueryClient, event: BoardEvent, hooks: H
     case 'board.deleted':
       hooks.onRevoked();
       break;
+    case 'checklist.changed': {
+      const card = data.card as Card | null;
+      if (card) {
+        updateColumn(client, card.columnId, (cached) => patchCard(cached, card.id, card));
+        client.setQueryData(['card', card.id], card);
+      }
+      void client.invalidateQueries({ queryKey: ['checklist', data.cardId as string] });
+      void client.invalidateQueries({ queryKey: ['card-activity', data.cardId as string] });
+      void client.invalidateQueries({ queryKey: ['search', boardId] });
+      break;
+    }
     case 'dependencies.changed':
       refreshCards(client, boardId, data.cardIds as string[]);
       break;

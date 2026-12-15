@@ -13,6 +13,7 @@ export interface SearchFilters {
   priorities: string[];
   labelIds: string[];
   blocked: string[];
+  checklistOpen: boolean;
   deadlineFrom?: string;
   deadlineTo?: string;
   custom: CustomFilter[];
@@ -119,6 +120,7 @@ export function parseSearchQuery(raw: Record<string, unknown>, fields: FieldDefi
     priorities,
     labelIds,
     blocked,
+    checklistOpen: single(raw, 'checklist') === 'open',
     deadlineFrom: dateParam(raw, 'deadlineFrom'),
     deadlineTo: dateParam(raw, 'deadlineTo'),
     custom,

@@ -1,5 +1,15 @@
 import { useDraggable } from '@dnd-kit/core';
-import { AlertCircle, CalendarDays, ChevronsUp, Equal, ChevronDown, Flame, Link2, Lock } from 'lucide-react';
+import {
+  AlertCircle,
+  CalendarDays,
+  ChevronsUp,
+  Equal,
+  ChevronDown,
+  Flame,
+  Link2,
+  ListChecks,
+  Lock,
+} from 'lucide-react';
 import { memo } from 'react';
 import { useI18n } from '../i18n/i18n';
 import type { BoardDetail, Card } from './board-cache';
@@ -76,6 +86,16 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
               <CalendarDays size={13} aria-hidden="true" />
             )}
             {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(deadline)}
+          </span>
+        )}
+        {card.checklistTotal > 0 && (
+          <span
+            className={`tile__dep${card.checklistDone === card.checklistTotal ? ' tile__dep--done' : ''}`}
+            title={t('checklist.progress', { done: card.checklistDone, total: card.checklistTotal })}
+          >
+            <ListChecks size={13} aria-hidden="true" />
+            {card.checklistDone} / {card.checklistTotal}
+            <span className="visually-hidden">{t('checklist.title')}</span>
           </span>
         )}
         {card.openBlockers > 0 && (
