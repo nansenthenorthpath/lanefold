@@ -13,6 +13,7 @@ interface TileProps {
   draggable: boolean;
   overlay?: boolean;
   style?: React.CSSProperties;
+  onOpen?: (card: Card) => void;
 }
 
 function initials(name: string): string {
@@ -24,7 +25,7 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-export const CardTile = memo(function CardTile({ card, board, draggable, overlay = false, style }: TileProps) {
+export const CardTile = memo(function CardTile({ card, board, draggable, overlay = false, style, onOpen }: TileProps) {
   const { t, locale } = useI18n();
   const drag = useDraggable({ id: `card:${card.id}`, data: { type: 'card', card }, disabled: !draggable || overlay });
   const assignee = board.members.find((member) => member.userId === card.assigneeId);
@@ -39,8 +40,17 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
       className={`tile${drag.isDragging ? ' tile--dragging' : ''}${overlay ? ' tile--overlay' : ''}`}
       style={{ height: CARD_HEIGHT, ...style }}
       aria-label={t('board.dragCard', { title: card.title })}
-      {...(overlay ? {} : drag.attributes)}
-      {...(overlay ? {} : drag.listeners)}
+      {...(overlay ? {} : draggable ? drag.attributes : { role: 'button', tabIndex: 0 })}
+      {...(overlay || !draggable ? {} : drag.listeners)}
+      onClick={() => onOpen?.(card)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && onOpen) {
+          event.preventDefault();
+          onOpen(card);
+          return;
+        }
+        if (draggable) drag.listeners?.onKeyDown?.(event);
+      }}
     >
       <h3 className="tile__title">{card.title}</h3>
       <div className="tile__meta">

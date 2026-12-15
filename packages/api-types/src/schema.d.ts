@@ -393,10 +393,10 @@ export interface components {
             columnId: string;
             description?: string;
             /** Format: uuid */
-            assigneeId?: Record<string, never> | null;
+            assigneeId?: string | null;
             /** @enum {string} */
             priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
-            deadline?: Record<string, never> | null;
+            deadline?: string | null;
             labelIds?: string[];
             custom?: {
                 [key: string]: unknown;
@@ -432,10 +432,10 @@ export interface components {
             title?: string;
             description?: string;
             /** Format: uuid */
-            assigneeId?: Record<string, never> | null;
+            assigneeId?: string | null;
             /** @enum {string} */
             priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
-            deadline?: Record<string, never> | null;
+            deadline?: string | null;
             labelIds?: string[];
             /** @description Values to merge; null clears a value */
             custom?: {

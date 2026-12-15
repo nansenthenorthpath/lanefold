@@ -25,9 +25,10 @@ interface Props {
   insertIndex: number | null;
   blocked: boolean;
   onEdit: (column: Column) => void;
+  onOpenCard: (card: Card) => void;
 }
 
-export function ColumnView({ column, board, canEdit, registry, insertIndex, blocked, onEdit }: Props) {
+export function ColumnView({ column, board, canEdit, registry, insertIndex, blocked, onEdit, onOpenCard }: Props) {
   const { t } = useI18n();
   const sortable = useSortable({ id: `col:${column.id}`, data: { type: 'column', column }, disabled: !canEdit });
   const query = useColumnCards(column.id);
@@ -120,7 +121,7 @@ export function ColumnView({ column, board, canEdit, registry, insertIndex, bloc
             if (!card) return null;
             return (
               <div key={card.id} className="column__row" style={{ transform: `translateY(${row.start}px)` }}>
-                <CardTile card={card} board={board} draggable={canEdit} />
+                <CardTile card={card} board={board} draggable={canEdit} onOpen={onOpenCard} />
               </div>
             );
           })}
