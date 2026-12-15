@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Archive, ArchiveRestore, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -89,7 +89,8 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
   const { t } = useI18n();
   const toast = useToast();
   const client = useQueryClient();
-  const canEdit = board.role !== 'VIEWER';
+  const writer = board.role !== 'VIEWER';
+  const canEdit = writer && !card.archivedAt;
   const [tab, setTab] = useState<'details' | 'comments' | 'checklist' | 'dependencies' | 'history'>('details');
   const [base, setBase] = useState(card);
   const [conflict, setConflict] = useState<{ theirs: Card; mine: CardPatch } | null>(null);
@@ -164,6 +165,32 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
     onError: () => toast.show(t('error.generic'), 'error'),
   });
 
+  const lifecycle = useMutation({
+    mutationFn: (action: 'archive' | 'restore') =>
+      unwrap(
+        api.POST(action === 'archive' ? '/api/cards/{id}/archive' : '/api/cards/{id}/restore', {
+          params: { path: { id: card.id } },
+        }),
+      ),
+    onSuccess: (updated, action) => {
+      client.setQueryData(['card', updated.id], updated);
+      void client.invalidateQueries({ queryKey: ['column-cards'] });
+      void client.invalidateQueries({ queryKey: ['board', board.id] });
+      void client.invalidateQueries({ queryKey: ['search', board.id] });
+      void client.invalidateQueries({ queryKey: ['card-activity', updated.id] });
+      setBase(updated);
+      form.reset(toFormValues(updated, board));
+      toast.show(t(action === 'archive' ? 'card.archived' : 'card.restored'));
+    },
+    onError: (error) =>
+      toast.show(
+        error instanceof ApiError && error.code === 'WIP_LIMIT_REACHED'
+          ? t('toast.wipFull', { column: '' })
+          : t('error.generic'),
+        'error',
+      ),
+  });
+
   const submit = form.handleSubmit((values) => {
     const patch = diffToPatch(base, values, board);
     if (isEmptyPatch(patch)) return;
@@ -226,7 +253,8 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
 
       {tab === 'details' && (
         <form onSubmit={submit} noValidate className="panel__form">
-          {!canEdit && <p className="hint">{t('card.readOnly')}</p>}
+          {!writer && <p className="hint">{t('card.readOnly')}</p>}
+          {writer && card.archivedAt && <p className="hint">{t('card.archivedNotice')}</p>}
           {remote && dirty && (
             <div className="form-alert" role="alert">
               <AlertTriangle size={16} aria-hidden="true" /> {t('card.changedRemotely')}{' '}
@@ -363,8 +391,21 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
               ))}
             </fieldset>
           )}
-          {canEdit && (
+          {writer && (
             <div className="panel__actions">
+              <button
+                type="button"
+                className="btn"
+                disabled={lifecycle.isPending}
+                onClick={() => lifecycle.mutate(card.archivedAt ? 'restore' : 'archive')}
+              >
+                {card.archivedAt ? (
+                  <ArchiveRestore size={16} aria-hidden="true" />
+                ) : (
+                  <Archive size={16} aria-hidden="true" />
+                )}
+                <span>{card.archivedAt ? t('card.restore') : t('card.archive')}</span>
+              </button>
               <button type="button" className="btn btn--danger" onClick={() => setConfirmDelete(true)}>
                 <Trash2 size={16} aria-hidden="true" />
                 <span>{t('card.delete')}</span>

@@ -13,14 +13,17 @@ import {
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import { CardPanel } from '../card/CardPanel';
+import { BulkBar } from '../bulk/BulkBar';
+import { BulkReportDialog } from '../bulk/BulkReportDialog';
+import { refreshAfterBulk, useBulkJob } from '../bulk/use-bulk';
 import { FacetPanel } from '../search/FacetPanel';
 import { ResultsView } from '../search/ResultsView';
 import { SearchBar } from '../search/SearchBar';
-import { clearFilters, isFiltering, parseState, toParams, type SearchState } from '../search/search-state';
+import { apiQuery, clearFilters, isFiltering, parseState, toParams, type SearchState } from '../search/search-state';
 import { useSearch } from '../search/use-search';
 import { useI18n } from '../i18n/i18n';
 import { afterIdFor, dropIndex, flatten, isFull, type BoardDetail, type Card, type Column } from './board-cache';
@@ -67,6 +70,15 @@ export function BoardView({ board }: { board: BoardDetail }) {
     },
     [setParams],
   );
+  const openReport = useCallback(
+    (jobId: string | null) => {
+      const target = new URLSearchParams(window.location.search);
+      if (jobId) target.set('bulk', jobId);
+      else target.delete('bulk');
+      setParams(target, { replace: true });
+    },
+    [setParams],
+  );
   const closeCard = useCallback(() => {
     const target = new URLSearchParams(window.location.search);
     target.delete('card');
@@ -75,6 +87,15 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const filtering = isFiltering(searchState);
   const listMode = searchState.view === 'list' || filtering;
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [byFilter, setByFilter] = useState(false);
+  const [background, setBackground] = useState<string | null>(null);
+  const bulkParam = params.get('bulk');
+  const filterKey = JSON.stringify(apiQuery(searchState));
+  useEffect(() => {
+    setSelected(new Set());
+    setByFilter(false);
+  }, [filterKey]);
   const search = useSearch(board.id, searchState, listMode || filtersOpen);
   const [active, setActive] = useState<Active | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
@@ -236,13 +257,58 @@ export function BoardView({ board }: { board: BoardDetail }) {
         )}
         <div className="board-main">
           {listMode && (
-            <ResultsView
-              board={board}
-              state={searchState}
-              search={search}
-              onChange={updateSearch}
-              onOpenCard={openCard}
-            />
+            <>
+              {(selected.size > 0 || byFilter) && (
+                <BulkBar
+                  board={board}
+                  count={byFilter ? (search.data?.pages[0]?.total ?? 0) : selected.size}
+                  selection={byFilter ? { filter: apiQuery(searchState) } : { ids: [...selected] }}
+                  byFilter={byFilter}
+                  onClear={() => {
+                    setSelected(new Set());
+                    setByFilter(false);
+                  }}
+                  onDone={(job) => {
+                    setSelected(new Set());
+                    setByFilter(false);
+                    if (job.background) setBackground(job.id);
+                    else openReport(job.id);
+                  }}
+                />
+              )}
+              {background && (
+                <BulkBanner
+                  boardId={board.id}
+                  jobId={background}
+                  onReport={() => openReport(background)}
+                  onDismiss={() => setBackground(null)}
+                />
+              )}
+              <ResultsView
+                board={board}
+                state={searchState}
+                search={search}
+                onChange={updateSearch}
+                onOpenCard={openCard}
+                canSelect={canEdit}
+                selected={selected}
+                byFilter={byFilter}
+                onToggle={(id) =>
+                  setSelected((current) => {
+                    const next = new Set(current);
+                    if (next.has(id)) next.delete(id);
+                    else next.add(id);
+                    return next;
+                  })
+                }
+                onToggleLoaded={(ids, on) =>
+                  setSelected((current) =>
+                    on ? new Set([...current, ...ids]) : new Set([...current].filter((id) => !ids.includes(id))),
+                  )
+                }
+                onSelectAllByFilter={() => setByFilter(true)}
+              />
+            </>
           )}
           {!listMode && (
             <DndContext
@@ -283,6 +349,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
         </div>
       </div>
 
+      <BulkReportDialog boardId={board.id} jobId={bulkParam} onClose={() => openReport(null)} />
       {cardId && <CardPanel board={board} cardId={cardId} onClose={closeCard} />}
       <ColumnDialog
         boardId={board.id}
@@ -293,5 +360,46 @@ export function BoardView({ board }: { board: BoardDetail }) {
         onClose={() => setDialog(null)}
       />
     </>
+  );
+}
+
+function BulkBanner({
+  boardId,
+  jobId,
+  onReport,
+  onDismiss,
+}: {
+  boardId: string;
+  jobId: string;
+  onReport: () => void;
+  onDismiss: () => void;
+}) {
+  const { t } = useI18n();
+  const client = useQueryClient();
+  const job = useBulkJob(jobId);
+  const finished = job.data?.status === 'COMPLETED' || job.data?.status === 'FAILED';
+  useEffect(() => {
+    if (finished) refreshAfterBulk(client, boardId);
+  }, [finished, client, boardId]);
+  if (!job.data) return null;
+  return (
+    <div className="bulkbanner" role="status">
+      {finished ? (
+        <span>{t('bulk.report.summary', { changed: job.data.changed, skipped: job.data.skipped })}</span>
+      ) : (
+        <>
+          <progress max={Math.max(job.data.total, 1)} value={job.data.processed} aria-label={t('bulk.progress')} />
+          <span>{t('bulk.progressText', { done: job.data.processed, total: job.data.total })}</span>
+        </>
+      )}
+      <button type="button" className="link-btn" onClick={onReport}>
+        {t('bulk.viewReport')}
+      </button>
+      {finished && (
+        <button type="button" className="link-btn" onClick={onDismiss}>
+          {t('bulk.dismiss')}
+        </button>
+      )}
+    </div>
   );
 }

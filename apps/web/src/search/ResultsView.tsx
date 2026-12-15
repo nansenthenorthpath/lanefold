@@ -17,9 +17,27 @@ interface Props {
   search: ReturnType<typeof useSearch>;
   onChange: (next: SearchState) => void;
   onOpenCard: (card: Card) => void;
+  canSelect: boolean;
+  selected: ReadonlySet<string>;
+  byFilter: boolean;
+  onToggle: (id: string) => void;
+  onToggleLoaded: (ids: string[], on: boolean) => void;
+  onSelectAllByFilter: () => void;
 }
 
-export function ResultsView({ board, state, search, onChange, onOpenCard }: Props) {
+export function ResultsView({
+  board,
+  state,
+  search,
+  onChange,
+  onOpenCard,
+  canSelect,
+  selected,
+  byFilter,
+  onToggle,
+  onToggleLoaded,
+  onSelectAllByFilter,
+}: Props) {
   const { t, locale } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const items = search.data?.pages.flatMap((page) => page.items) ?? [];
@@ -71,6 +89,28 @@ export function ResultsView({ board, state, search, onChange, onOpenCard }: Prop
       <p className="results__total" aria-live="polite">
         {t('search.total', { count: total })}
       </p>
+      {canSelect && (
+        <div className="results__select">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={items.length > 0 && items.every((item) => selected.has(item.card.id))}
+              onChange={(event) =>
+                onToggleLoaded(
+                  items.map((item) => item.card.id),
+                  event.target.checked,
+                )
+              }
+            />
+            <span>{t('bulk.selectLoaded', { count: items.length })}</span>
+          </label>
+          {!byFilter && selected.size >= items.length && items.length > 0 && total > items.length && (
+            <button type="button" className="link-btn" onClick={onSelectAllByFilter}>
+              {t('bulk.selectAllMatching', { count: total })}
+            </button>
+          )}
+        </div>
+      )}
       <div ref={scroller} className="results" tabIndex={0} aria-label={t('search.results')}>
         <div style={{ height: virtual.getTotalSize(), position: 'relative' }}>
           {rows.map((row) => {
@@ -90,9 +130,23 @@ export function ResultsView({ board, state, search, onChange, onOpenCard }: Prop
                 onClick={() => onOpenCard(card)}
                 onKeyDown={(event) => event.key === 'Enter' && onOpenCard(card)}
               >
-                <h3 className="result__title">
-                  <Highlighted text={card.title} ranges={highlight.title} />
-                </h3>
+                <div className="result__head">
+                  {canSelect && (
+                    <input
+                      type="checkbox"
+                      className="result__check"
+                      checked={byFilter || selected.has(card.id)}
+                      disabled={byFilter}
+                      aria-label={t('bulk.selectCard', { title: card.title })}
+                      onClick={(event) => event.stopPropagation()}
+                      onKeyDown={(event) => event.stopPropagation()}
+                      onChange={() => onToggle(card.id)}
+                    />
+                  )}
+                  <h3 className="result__title">
+                    <Highlighted text={card.title} ranges={highlight.title} />
+                  </h3>
+                </div>
                 {highlight.snippet && (
                   <p className="result__snippet">
                     <Highlighted text={highlight.snippet} ranges={highlight.snippetRanges} />
