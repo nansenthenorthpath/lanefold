@@ -10,7 +10,7 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -29,6 +29,7 @@ import { ColumnDialog } from './ColumnDialog';
 import { ColumnView, type ColumnRegistry } from './ColumnView';
 import { BODY_PADDING, ITEM_SIZE } from './constants';
 import { EventGate } from './event-gate';
+import { boardKeyboardCoordinates } from './keyboard-coordinates';
 import { useMoveCard, useReorderColumn } from './use-board-mutations';
 import { useBoardSocket } from './use-board-socket';
 
@@ -103,7 +104,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
+      coordinateGetter: boardKeyboardCoordinates,
       keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] },
     }),
   );
