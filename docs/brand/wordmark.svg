@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="56" viewBox="0 0 220 56" role="img" aria-label="Lanefold">
+  <rect x="2" y="10" width="9" height="36" rx="3" fill="#0f766e"/>
+  <rect x="14" y="10" width="9" height="24" rx="3" fill="#14b8a6"/>
+  <rect x="26" y="10" width="9" height="30" rx="3" fill="#5eead4"/>
+  <text x="48" y="38" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="30" font-weight="650" letter-spacing="-0.5" fill="#0f172a">Lanefold</text>
+</svg>
