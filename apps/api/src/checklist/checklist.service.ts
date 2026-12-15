@@ -3,6 +3,7 @@ import { ChecklistItem, Prisma } from '@prisma/client';
 import { loadCardDto } from '../cards/card-loader';
 import { AppException } from '../common/errors/app-exception';
 import { keyBetween, needsRebalance, spreadKeys } from '../ordering/fractional-index';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { EventSink } from '../realtime/events';
@@ -73,6 +74,7 @@ export class ChecklistService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionRunner,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(cardId: string): Promise<ChecklistDto> {
@@ -164,5 +166,16 @@ export class ChecklistService {
     }
     const card = await loadCardDto(tx, info.cardId);
     events.emit({ type: 'checklist.changed', boardId: info.boardId, data: { cardId: info.cardId, card } });
+    if (card?.assigneeId && info.action !== 'moved') {
+      await this.notifications.notify(tx, events, {
+        userId: card.assigneeId,
+        kind: 'CARD_CHANGED',
+        boardId: info.boardId,
+        cardId: info.cardId,
+        cardTitle: card.title,
+        actorId: info.actorId,
+        fields: ['checklist'],
+      });
+    }
   }
 }

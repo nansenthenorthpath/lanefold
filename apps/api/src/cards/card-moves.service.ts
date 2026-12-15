@@ -4,6 +4,7 @@ import { keyBetween, needsRebalance, spreadKeys } from '../ordering/fractional-i
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { neighbourKeys } from './card-move';
+import { NotificationsService } from '../notifications/notifications.service';
 import { dependencyCounts, openBlockers } from '../dependencies/dependency-counts';
 import { toCardDto } from './card-mapper';
 import { CardDto } from './cards.dto';
@@ -18,7 +19,10 @@ interface LockedColumn {
 
 @Injectable()
 export class CardMovesService {
-  constructor(private readonly transactions: TransactionRunner) {}
+  constructor(
+    private readonly transactions: TransactionRunner,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async move(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
     if (dto.afterId === cardId)
@@ -125,6 +129,17 @@ export class CardMovesService {
         }
       }
       events.emit({ type: 'card.moved', boardId: card.boardId, data: { card: result, fromColumnId: sourceId } });
+      if (crossing && card.assigneeId) {
+        await this.notifications.notify(tx, events, {
+          userId: card.assigneeId,
+          kind: 'CARD_CHANGED',
+          boardId: card.boardId,
+          cardId,
+          cardTitle: card.title,
+          actorId,
+          fields: ['column'],
+        });
+      }
       return result;
     });
   }

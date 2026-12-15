@@ -27,6 +27,15 @@ enum CardPriority {
   @@map("card_priority")
 }
 
+enum NotificationKind {
+  MENTION
+  ASSIGNED
+  CARD_CHANGED
+  SYSTEM
+
+  @@map("notification_kind")
+}
+
 enum CustomFieldType {
   TEXT
   NUMBER
@@ -220,4 +229,22 @@ model CommentMention {
   @@id([commentId, userId])
   @@index([userId])
   @@map("comment_mentions")
+}
+
+model Notification {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  boardId     String           @map("board_id") @db.Uuid
+  cardId      String?          @map("card_id") @db.Uuid
+  kind        NotificationKind
+  actorId     String?          @map("actor_id") @db.Uuid
+  windowStart DateTime         @map("window_start") @db.Timestamptz(6)
+  eventCount  Int              @default(1) @map("event_count")
+  summary     Json             @default("{}")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @default(now()) @map("updated_at") @db.Timestamptz(6)
+  readAt      DateTime?        @map("read_at") @db.Timestamptz(6)
+
+  @@index([userId, updatedAt(sort: Desc), id(sort: Desc)])
+  @@map("notifications")
 }

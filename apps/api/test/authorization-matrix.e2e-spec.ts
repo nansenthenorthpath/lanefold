@@ -16,6 +16,7 @@ interface Fixture {
   otherCardId: string;
   itemId: string;
   commentId: string;
+  notificationId: string;
   fieldId: string;
   viewerId: string;
   candidateEmail: string;
@@ -29,6 +30,7 @@ interface Route {
   body?: (fixture: Fixture) => Record<string, unknown>;
   success?: number;
   authorOnly?: boolean;
+  privateTo?: Actor;
 }
 
 const routes: Route[] = [
@@ -219,6 +221,28 @@ const routes: Route[] = [
     url: (f) => `/api/comments/${f.commentId}`,
     success: 204,
   },
+  { method: 'get', path: '/api/notifications', need: 'authenticated', url: () => '/api/notifications' },
+  {
+    method: 'get',
+    path: '/api/notifications/unread-count',
+    need: 'authenticated',
+    url: () => '/api/notifications/unread-count',
+  },
+  {
+    method: 'post',
+    path: '/api/notifications/read-all',
+    need: 'authenticated',
+    url: () => '/api/notifications/read-all',
+    success: 200,
+  },
+  {
+    method: 'post',
+    path: '/api/notifications/:id/read',
+    need: 'authenticated',
+    url: (f) => `/api/notifications/${f.notificationId}/read`,
+    success: 200,
+    privateTo: 'editor',
+  },
   {
     method: 'get',
     path: '/api/boards/:boardId/cards/search',
@@ -230,10 +254,11 @@ const routes: Route[] = [
 const rank: Record<Actor, number> = { anonymous: 0, outsider: 1, viewer: 2, editor: 3, owner: 4 };
 const required: Record<Need, number> = { public: 0, authenticated: 1, read: 2, write: 3, owner: 4 };
 
-function expected(route: Route, actor: Actor): 'success' | 401 | 403 {
+function expected(route: Route, actor: Actor): 'success' | 401 | 403 | 404 {
   if (required[route.need] === 0) return 'success';
   if (actor === 'anonymous') return 401;
   if (route.authorOnly && actor !== 'editor') return 403;
+  if (route.privateTo && actor !== route.privateTo) return 404;
   return rank[actor] >= required[route.need] ? 'success' : 403;
 }
 
@@ -278,6 +303,16 @@ describe('authorization matrix', () => {
     const comment = await ctx.prisma.comment.create({
       data: { cardId: card.id, boardId: board.id, authorId: users.editor.id, body: 'Seed note' },
     });
+    const notification = await ctx.prisma.notification.create({
+      data: {
+        userId: users.editor.id,
+        boardId: board.id,
+        cardId: card.id,
+        kind: 'CARD_CHANGED',
+        windowStart: new Date(),
+        summary: {},
+      },
+    });
     const field = await ctx.prisma.customField.create({
       data: { boardId: board.id, key: 'severity', name: 'Severity', type: 'TEXT' },
     });
@@ -289,6 +324,7 @@ describe('authorization matrix', () => {
       otherCardId: other.id,
       itemId: item.id,
       commentId: comment.id,
+      notificationId: notification.id,
       fieldId: field.id,
       viewerId: users.viewer.id,
       candidateEmail: candidate.email,
@@ -330,6 +366,7 @@ describe('authorization matrix', () => {
         data.otherCardId,
         data.itemId,
         data.commentId,
+        data.notificationId,
         data.fieldId,
       ];
       const swap = (replacement: string) => {
@@ -362,7 +399,7 @@ describe('authorization matrix', () => {
     });
     const login = await api().post('/api/auth/login').send({ email: outsiderOfTheirs.email, password: PASSWORD });
     const auth = { Authorization: `Bearer ${login.body.accessToken as string}` };
-    for (const route of routes.filter((item) => item.path.includes(':') && item.need !== 'public')) {
+    for (const route of routes.filter((item) => item.path.includes(':') && item.need !== 'public' && !item.privateTo)) {
       let pending = api()[route.method](route.url(theirs)).set(auth);
       if (route.body) pending = pending.send(route.body(theirs));
       const response = await pending;

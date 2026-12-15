@@ -192,3 +192,11 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Rules on the server.** Only the author can edit, and only for 15 minutes counted by the injectable clock (tests move time instead of waiting); the author can delete at any time and the owner can delete any comment. Viewers can read but not write. System comments (for automations) have no author and carry a label.
 
 **Also in this change.** Keyboard dragging on the board: Space picks up and drops, arrows move one column or one slot, and the drop uses the same position maths as the pointer. Closing the card panel returns focus to the tile that opened it.
+
+## 2026-12-15 — Notifications: grouped by a one-minute window, written in the same transaction
+
+**Triggers.** A mention (once per person per comment), a new assignment, and a change to a card where the person is the assignee made by someone else: field edits, moves into another column, checklist changes and new comments. Nobody is notified about their own action, and people who are no longer members of the board neither receive nor see notifications of that board.
+
+**Grouping.** Each notification belongs to a window of one clock minute. A unique index on (person, card, kind, window) and `INSERT … ON CONFLICT DO UPDATE` fold every further change in that minute into the same row: the counter goes up, the list of changed fields is merged and the notification becomes unread again. Because the merge is a single statement, eight simultaneous edits still produce one row. A mention is unique per comment and person instead, so editing a comment or naming someone twice never adds a second one. Fixed minute windows mean two changes either side of a minute boundary give two entries; a sliding window would need a lock and this keeps the guarantee simple and race-free.
+
+**Delivery.** The notification is written inside the transaction that made the change and a user-addressed event is published after the commit, so the unread badge moves in real time, only for that person, on every tab. Every socket joins a private room for its user when it connects.
