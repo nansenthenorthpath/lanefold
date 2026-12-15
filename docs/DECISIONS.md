@@ -120,3 +120,13 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Decision.** The API suite on a throw-away PostgreSQL and Redis (Testcontainers) checks rules and concurrency in depth. A Playwright suite then drives the built server against the compose database, as a client would: first the HTTP API, and from the interface slices onward the real pages at desktop and phone widths. Both must pass before a section is merged.
 
 **Trade-off.** Playwright uses the shared development database and seeded users, so its tests create and delete their own data and never depend on counts.
+
+## 2026-12-15 — Search: hybrid query, one pass for counters, and what made it fast
+
+**Query.** Each word of the query must match, either through the full-text vector (stems for Ukrainian through Hunspell and for English) or, for words of four letters or more, through trigram word similarity. Ranking is `1 + ts_rank` for a stem match, with the title weighted above the description, and the title trigram similarity for a typo-only match. Cards that match only through the description with a typo rank last. A transposition inside a short word (such as `paymnet`) is not caught by trigrams; a missing or doubled letter is.
+
+**Counters.** One query groups the candidate cards by assignee, priority, select-field values and a bit mask of the filters the card fails. A group's counter is the sum over cards that fail nothing except that group's own filter, so every group ignores its own filter and respects all the others. Labels are counted from a denormalised `label_ids` array kept in sync by a trigger and indexed with GIN; a covering index lets the grouping read no table pages.
+
+**Pagination.** The cursor carries the moment the first page was taken (`as_of`) and the sort key and id of the last row. Cards created after that moment are left out, so concurrent inserts neither duplicate nor shift pages. An edit that happens mid-walk can move a card, which is accepted.
+
+**Measured, 48 447 cards, 150 requests per scenario, worst p95** (budget 150 ms): 251 ms with nine parallel queries per request → 231 ms with one grouped pass → 213 ms with `label_ids` and a more varied data set → 200 ms with the covering index → 145 ms once the text-search query is parsed once per request instead of once per row. The last change mattered most: `plainto_tsquery` is stable, not immutable, so inside a `CASE` it was re-run, dictionary lookup included, for every candidate row.

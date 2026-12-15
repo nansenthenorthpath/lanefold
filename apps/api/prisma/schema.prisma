@@ -116,6 +116,7 @@ model Card {
   custom      Json           @default("{}")
   version     Int            @default(1)
   archivedAt  DateTime?      @map("archived_at") @db.Timestamptz(6)
+  labelIds    String[]       @default([]) @map("label_ids") @db.Uuid
   externalId  String?        @map("external_id")
   createdBy   String?        @map("created_by") @db.Uuid
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
