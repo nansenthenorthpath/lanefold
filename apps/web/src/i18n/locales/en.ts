@@ -88,6 +88,17 @@ export const en = {
     other: '{count} other people are viewing this board',
   },
   'presence.editingCard': '{name} is editing this card',
+  'dnd.instructions':
+    'Press Space to pick up a card. Move it with the arrow keys, drop it with Space or cancel with Escape.',
+  'dnd.pickedUp':
+    'Picked up «{title}», column {column}, position {position} of {total}. Use the arrow keys to move it.',
+  'dnd.over': '«{title}»: column {column}, position {position} of {total}.',
+  'dnd.blocked': 'Column {column} is full, the card cannot be dropped there.',
+  'dnd.dropped': 'Dropped «{title}» in column {column}, position {position} of {total}.',
+  'dnd.rejected': '«{title}» was not moved because column {column} is full.',
+  'dnd.cancelled': 'Move cancelled, «{title}» stays in column {column}.',
+  'dnd.columnPicked': 'Picked up column {column}.',
+  'dnd.columnDropped': 'Dropped column {column}.',
   'board.revoked': 'You no longer have access to this board.',
   'priority.LOW': 'Low',
   'priority.MEDIUM': 'Medium',
