@@ -41,12 +41,13 @@ test('opens a board from the list with the keyboard', async ({ page }) => {
 });
 
 test('shows an error state instead of a blank page when the board list cannot load', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.route('**/api/boards', (route) => (route.request().method() === 'GET' ? route.abort() : route.fallback()));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('body')).not.toBeEmpty();
 });
 

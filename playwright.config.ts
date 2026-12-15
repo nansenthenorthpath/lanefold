@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const apiPort = 3100;
-const webPort = 5174;
+const apiPort = Number(process.env.PW_API_PORT ?? 3100);
+const webPort = Number(process.env.PW_WEB_PORT ?? 5174);
 const database = process.env.PW_DATABASE_URL ?? 'postgresql://lanefold:lanefold@localhost:5432/lanefold';
 const redis = process.env.PW_REDIS_URL ?? 'redis://localhost:6379';
 
@@ -45,7 +45,7 @@ export default defineConfig({
       },
     },
     {
-      command: `pnpm --filter @lanefold/web exec vite --port ${webPort} --strictPort --host 127.0.0.1`,
+      command: `pnpm --filter @lanefold/web exec vite --port ${webPort} --strictPort --bypass-lock --host 127.0.0.1`,
       url: `http://127.0.0.1:${webPort}`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
