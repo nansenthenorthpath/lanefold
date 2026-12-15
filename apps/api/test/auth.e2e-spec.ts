@@ -70,7 +70,7 @@ describe('authentication and board access', () => {
 
     it('gives the same answer for a wrong password and an unknown e-mail', async () => {
       const wrongPassword = await login(owner.email, 'nope-nope-nope').expect(401);
-      const unknownUser = await login('nobody@example.com').expect(401);
+      const unknownUser = await login('nobody@lanefold.test').expect(401);
       expect(wrongPassword.body).toEqual(unknownUser.body);
       expect(wrongPassword.body.code).toBe('INVALID_CREDENTIALS');
     });

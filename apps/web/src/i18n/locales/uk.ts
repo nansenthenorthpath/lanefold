@@ -30,7 +30,7 @@ export const uk: Record<MessageKey, Message> = {
   'login.submit': 'Увійти',
   'login.submitting': 'Входимо',
   'login.invalid': 'Пошта або пароль неправильні.',
-  'login.demoHint': 'Демо-обліковий запис: olena.shevchenko@example.com, пароль Password123!',
+  'login.demoHint': 'Демо-обліковий запис: olena.shevchenko@lanefold.test, пароль Password123!',
   'validation.emailRequired': 'Введіть пошту',
   'validation.emailInvalid': 'Введіть коректну адресу пошти',
   'validation.passwordRequired': 'Введіть пароль',

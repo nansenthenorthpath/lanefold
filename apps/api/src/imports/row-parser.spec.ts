@@ -7,7 +7,7 @@ const context: ParseContext = {
   ]),
   defaultColumnId: null,
   membersByKey: new Map([
-    ['olena@example.com', 'u1'],
+    ['olena@lanefold.test', 'u1'],
     ['олена шевченко', 'u1'],
   ]),
   labelsByName: new Map([
@@ -36,7 +36,7 @@ const row = (overrides: Record<string, string> = {}) => ({
   Title: 'Fix login',
   Body: 'Details',
   Status: 'Todo',
-  Owner: 'olena@example.com',
+  Owner: 'olena@lanefold.test',
   Priority: 'high',
   Due: '2026-12-31',
   Tags: 'bug; ui',

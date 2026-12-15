@@ -10,7 +10,7 @@ const unique = () => `${Date.now()}-${++seq}`;
 async function createUser(): Promise<string> {
   const rows = await run(
     `INSERT INTO users (email, name, password_hash) VALUES ($1, 'Test', 'hash') RETURNING id`,
-    `u${unique()}@example.com`,
+    `u${unique()}@lanefold.test`,
   );
   return rows[0]?.id as string;
 }

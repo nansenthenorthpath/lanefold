@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 const PASSWORD = 'Password123!';
-const OWNER = 'olena.shevchenko@example.com';
-const VIEWER = 'sofia.moroz@example.com';
+const OWNER = 'olena.shevchenko@lanefold.test';
+const VIEWER = 'sofia.moroz@lanefold.test';
 
 async function login(request: import('@playwright/test').APIRequestContext, email: string) {
   const response = await request.post('/api/auth/login', { data: { email, password: PASSWORD } });

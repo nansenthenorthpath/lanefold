@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const EMAIL = 'olena.shevchenko@example.com';
+const EMAIL = 'olena.shevchenko@lanefold.test';
 const PASSWORD = 'Password123!';
 
 test.beforeEach(async ({ page }) => {
