@@ -9,3 +9,52 @@ A log of choices that are not obvious from the code, newest at the bottom. Each 
 **Why.** The name describes the product (lanes of a board, work that folds into done) in one easy-to-type word. A check found no npm package called `lanefold` and no product or organisation using it on GitHub, only a few small personal repositories. A teal accent reads as calm and neutral next to the red/blue defaults of most boards, and passes AA contrast on white at the 700 shade.
 
 **Trade-off.** A few unrelated personal repositories share the name, so the name offers no uniqueness guarantee. If this becomes a public product the name needs a proper trademark search.
+
+## 2026-12-15 — Ukrainian + English full-text search inside PostgreSQL (spike, Phase 0)
+
+**Problem.** PostgreSQL ships stemmers for English but none for Ukrainian, and the task needs "платіжка" to find "платіжний" and "ауторизація" to find "авторизація".
+
+**Tried.** The Ukrainian Hunspell dictionary (npm `dictionary-uk@4.0.0`) installed as an `ispell` text-search dictionary, combined with the built-in `english_stem`, plus `pg_trgm` word similarity.
+
+**Findings (PostgreSQL 16, measured in a throwaway container).**
+
+| Case                                                               | FTS lemma match           | Trigram `word_similarity` |
+| ------------------------------------------------------------------ | ------------------------- | ------------------------- |
+| `картки` → `картка`, `виконавцю` → `виконавець` (other word forms) | works                     | n/a                       |
+| `платіжка` vs `платіжний`                                          | **no** (different lemmas) | 0.67                      |
+| `ауторизація` vs `авторизація` (typo)                              | no                        | 0.67                      |
+| `авторизцая` (two errors) vs `авторизація`                         | no                        | 0.64                      |
+| English `payment` vs `payments`                                    | works (`english_stem`)    | 0.69                      |
+
+**Decision.** Search is a hybrid: `tsvector` over the `lanefold_search` configuration (Hunspell Ukrainian, then `simple`, and `english_stem` for Latin tokens) **OR** trigram `word_similarity` on the title and description. Lemmas cover word forms, trigrams cover typos and derivations such as платіжка/платіжний. Title matches are weighted above description matches (`setweight` A/B and a title similarity bonus).
+
+**How it ships.** `docker/postgres.Dockerfile` copies the dictionary into the database image; the first migration (`20260101000000_search_foundation`) creates the extension, the dictionary and the `lanefold_search` configuration, so the same image is used by Compose and by the e2e tests.
+
+**Rejected.** An application-side stemmer (keeps the database dumb but forks the index logic out of SQL and makes it hard to test on a real database) and an external search engine (not in the required stack).
+
+## 2026-12-15 — Search latency on 50 000 cards (spike, Phase 0)
+
+**Setup.** One table, 50 000 cards (about 2 000 archived), UA/EN titles and descriptions, GIN indexes on `tsv`, trigram on title and description, `labels int[]`, `custom jsonb`. Each "request" ran five queries in parallel (results page plus four facet groups: assignee, priority, labels, one custom field), each facet excluding its own filter. Local Docker Postgres on a laptop; 60 measured requests per scenario after warm-up.
+
+| Scenario                           | p50   | p95    |
+| ---------------------------------- | ----- | ------ |
+| No query, no filters               | 69 ms | 100 ms |
+| Query `платіжка`                   | 63 ms | 69 ms  |
+| Query with a typo `авторизцая`     | 70 ms | 84 ms  |
+| Query `payment` + priority filter  | 81 ms | 88 ms  |
+| Four filters, no query             | 51 ms | 65 ms  |
+| Query `ауторизація` + four filters | 73 ms | 89 ms  |
+
+**Reading.** Every scenario is under the 150 ms budget with room to spare, even though each facet group re-scans the candidate set. The single-scan variant from the plan is an optimisation held in reserve.
+
+**Caveat found during the spike.** A bulk `UPDATE` of every row left a bloated table and produced one 475 ms outlier until `VACUUM` ran. Seeding and bulk operations should use `COPY`/batched inserts and run `VACUUM ANALYZE` afterwards.
+
+Final numbers on the real schema are recorded in the README when Phase 4 is done.
+
+## 2026-12-15 — Toolchain notes
+
+- **pnpm 12** fails installs on unreviewed build scripts, so `pnpm-workspace.yaml` uses `allowBuilds`.
+- **Prisma 6.19** is pinned. The `latest` tag currently resolves to an 8.0 release candidate that has no `generate` step and a 7.x client, which do not work together.
+- **TypeScript 5.9** is pinned. TypeScript 7 has no JavaScript compiler API, which `openapi-typescript` needs.
+- **Nest needs `emitDecoratorMetadata`**, which `tsx`/esbuild does not emit; the API is built and run with `tsc` (dev uses `tsc --watch`). Tests that boot Nest will use an SWC-based Vitest plugin.
+- **Docker:** one Node image runs `api`, `worker` and `migrate` with different commands.

@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.env
+apps/api/openapi.json
+apps/api/uploads
+DayTwoTask
