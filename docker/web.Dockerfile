@@ -11,7 +11,7 @@ COPY packages/api-types packages/api-types
 COPY packages/shared packages/shared
 RUN pnpm --filter @lanefold/shared build && pnpm --filter @lanefold/web build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 HEALTHCHECK --interval=10s --timeout=3s --retries=6 CMD wget -qO- http://127.0.0.1:8080/health || exit 1
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
