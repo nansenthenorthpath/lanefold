@@ -37,6 +37,10 @@ export const en = {
   'login.submit': 'Sign in',
   'login.submitting': 'Signing in',
   'login.invalid': 'The e-mail or password is not correct.',
+  'login.demo.title': 'Try the demo',
+  'login.demo.hint': 'Pick an account to look around. All data here is sample data.',
+  'login.demo.owner': 'Board owner: can edit everything',
+  'login.demo.viewer': 'Viewer: read-only',
 
   'validation.emailRequired': 'Enter your e-mail',
   'validation.emailInvalid': 'Enter a valid e-mail address',
@@ -139,6 +143,7 @@ export const en = {
   'search.showArchived': 'Show archived cards',
   'search.clearAll': 'Clear all filters',
   'search.results': 'Search results',
+  'search.colTitle': 'Title',
   'search.total': { one: '{count} card', other: '{count} cards' },
   'search.archived': 'Archived',
   'search.error': 'The search did not load',
