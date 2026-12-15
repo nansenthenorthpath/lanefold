@@ -12,9 +12,9 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import { CardPanel } from '../card/CardPanel';
 import { BulkBar } from '../bulk/BulkBar';
@@ -230,6 +230,12 @@ export function BoardView({ board }: { board: BoardDetail }) {
           <h1>{board.name}</h1>
           <p>{t('board.columns', { count: board.columns.length })}</p>
         </div>
+        {board.role === 'OWNER' && (
+          <Link className="btn" to={`/boards/${board.id}/automations`}>
+            <Zap size={16} aria-hidden="true" />
+            <span>{t('auto.open')}</span>
+          </Link>
+        )}
         {canEdit && (
           <button type="button" className="btn" onClick={() => setDialog({ column: null })}>
             <Plus size={16} aria-hidden="true" />

@@ -32,7 +32,8 @@ export function HistoryList({ board, items, hasMore, loadingMore, onLoadMore }: 
           return (
             <li key={item.id} className="history__item">
               <p className="history__line">
-                <strong>{memberName(item.actorId)}</strong> {item.kind === 'created' && t('history.created')}
+                <strong>{item.actorId ? memberName(item.actorId) : (item.source ?? t('history.someone'))}</strong>{' '}
+                {item.kind === 'created' && t('history.created')}
                 {item.kind === 'moved' &&
                   moved?.columnId &&
                   t('history.moved', { from: columnName(moved.columnId.from), to: columnName(moved.columnId.to) })}
@@ -41,6 +42,9 @@ export function HistoryList({ board, items, hasMore, loadingMore, onLoadMore }: 
                 {item.kind === 'archived' && t('history.archived')}
                 {item.kind === 'restored' && t('history.restored')}
                 {item.kind === 'dependency' && t('history.dependency')}
+                {item.source && (
+                  <span className="history__source"> ({t('history.source', { source: item.source })})</span>
+                )}
                 {item.kind === 'checklist' &&
                   checklistLine(item.changes as { action?: string; text?: string; from?: string })}
                 <time className="history__time" dateTime={item.createdAt}>

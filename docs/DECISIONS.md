@@ -200,3 +200,17 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Grouping.** Each notification belongs to a window of one clock minute. A unique index on (person, card, kind, window) and `INSERT … ON CONFLICT DO UPDATE` fold every further change in that minute into the same row: the counter goes up, the list of changed fields is merged and the notification becomes unread again. Because the merge is a single statement, eight simultaneous edits still produce one row. A mention is unique per comment and person instead, so editing a comment or naming someone twice never adds a second one. Fixed minute windows mean two changes either side of a minute boundary give two entries; a sliding window would need a lock and this keeps the guarantee simple and race-free.
 
 **Delivery.** The notification is written inside the transaction that made the change and a user-addressed event is published after the commit, so the unread badge moves in real time, only for that person, on every tab. Every socket joins a private room for its user when it connects.
+
+## 2026-12-15 — Automations: durable runs, one key per event, depth carried in the call context
+
+**Where a run starts.** The change that triggers a rule writes a `QUEUED` row in `automation_runs` in the same transaction, then hands its id to the queue after the commit. If Redis is down at that moment nothing is lost: the row exists, and a sweeper that runs every 30 seconds re-queues runs that stayed queued for more than 30 seconds (and runs that have been "running" for ten minutes after a crashed worker). The request never waits for a rule.
+
+**Exactly once.** `(rule, event key)` is unique, so the same event cannot create two runs. Each action records its result in the run as it finishes; a retry continues after the last successful action instead of repeating it. The only action that can repeat is an e-mail if the process dies between sending and recording, which is the usual at-least-once limit of mail.
+
+**Rules can change while runs wait.** A run copies the rule when it is created, so editing, disabling or deleting the rule does not change a run that is already queued or running.
+
+**Chains.** The depth travels in an async call context while a rule's actions execute, so every change made by an action creates its runs one level deeper without passing a parameter through every service. A run at depth six is not executed; it is stored as a failed run that says the chain is deeper than five steps, and the owner is notified. The same context labels the history of everything a rule changes as "automation: <name>".
+
+**Deadlines.** There is no timer per card. Every 30 seconds one query finds cards whose current deadline is in the past (within the last seven days) and that have no run for that exact deadline value, so a deadline moved three times fires once, for the last value, within the minute. A queued run re-checks that the card still has that deadline when it executes.
+
+**Failures.** An action that cannot be done (full column, blockers, a missing assignee) is recorded with its message, the other actions still run, the run is marked failed and each owner of the board gets a notification. A temporary error (mail server, Redis) is retried by the queue with backoff.

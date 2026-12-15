@@ -21,6 +21,7 @@ interface ActivityRow {
   id: string;
   kind: string;
   actor_id: string | null;
+  source: string | null;
   changes: Record<string, unknown>;
   created_at: Date;
   created_text: string;
@@ -272,7 +273,7 @@ export class CardsService {
   async activity(cardId: string, limit: number, cursor: string | undefined): Promise<ActivityPageDto> {
     const after = cursor ? decodeActivityCursor(cursor) : null;
     const rows = await this.prisma.$queryRaw<ActivityRow[]>`
-      SELECT id, kind, actor_id, changes, created_at, created_at::text AS created_text
+      SELECT id, kind, actor_id, source, changes, created_at, created_at::text AS created_text
       FROM card_activity
       WHERE card_id = ${cardId}::uuid
         AND (${after === null}::boolean OR (created_at, id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
@@ -285,6 +286,7 @@ export class CardsService {
         id: row.id,
         kind: row.kind,
         actorId: row.actor_id,
+        source: row.source,
         changes: row.changes,
         createdAt: row.created_at.toISOString(),
       })),

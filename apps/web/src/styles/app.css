@@ -1429,3 +1429,78 @@ mark {
   color: var(--text-muted);
   white-space: nowrap;
 }
+
+.rules {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.rule {
+  padding: var(--space-4);
+}
+.rule p {
+  margin: var(--space-1) 0 0;
+}
+.rule__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.rule__head h2 {
+  flex: 1;
+  font-size: 17px;
+}
+.rule-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.runlog {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.runlog th,
+.runlog td {
+  padding: var(--space-2);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.runlog__failed {
+  background: var(--danger-soft);
+}
+.runlog__error {
+  color: var(--danger);
+}
+.badge--success {
+  color: #166534;
+  background: #dcfce7;
+}
+.badge--failed {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.badge--skipped,
+.badge--queued,
+.badge--running {
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+}
+.history__source {
+  font-style: italic;
+  color: var(--text-muted);
+}
+dialog.dialog:has(.rule-form) {
+  width: min(720px, calc(100vw - 32px));
+}

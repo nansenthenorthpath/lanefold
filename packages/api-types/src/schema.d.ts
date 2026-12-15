@@ -769,6 +769,8 @@ export interface components {
             kind: string;
             /** Format: uuid */
             actorId: string | null;
+            /** @description For example "bulk" or "automation: <rule name>" */
+            source: string | null;
             changes: {
                 [key: string]: unknown;
             };

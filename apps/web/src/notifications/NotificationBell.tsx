@@ -41,7 +41,15 @@ export function NotificationBell() {
 
   const describe = (item: NotificationItem): string => {
     if (item.kind === 'SYSTEM') {
-      const summary = item.summary as { changed?: number; skipped?: number };
+      const summary = item.summary as {
+        kind?: string;
+        changed?: number;
+        skipped?: number;
+        ruleName?: string;
+        error?: string;
+      };
+      if (summary.kind === 'automation_failed')
+        return t('notifications.automationFailed', { rule: summary.ruleName ?? '', error: summary.error ?? '' });
       return t('notifications.bulk', { changed: summary.changed ?? 0, skipped: summary.skipped ?? 0 });
     }
     const who = item.actorName ?? t('history.someone');
