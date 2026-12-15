@@ -1,0 +1,16 @@
+export interface BoardEvent {
+  type: string;
+  boardId: string;
+  data: Record<string, unknown>;
+}
+
+export interface EventSink {
+  emit(event: BoardEvent): void;
+}
+
+export interface PublishedEvent extends BoardEvent {
+  originClientId: string | null;
+  at: string;
+}
+
+export const EVENTS_CHANNEL = 'lanefold:events';

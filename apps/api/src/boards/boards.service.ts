@@ -4,7 +4,7 @@ import { AppException } from '../common/errors/app-exception';
 import { columnPositionAfter } from '../columns/column-positions';
 import { toColumnDto } from '../columns/columns.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { TransactionRunner } from '../prisma/transaction-runner';
+import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { BoardDetailDto, BoardSummaryDto, MemberDto } from './boards.dto';
 
 const DEFAULT_COLUMNS = [
@@ -76,40 +76,57 @@ export class BoardsService {
     };
   }
 
-  async rename(boardId: string, name: string): Promise<void> {
-    await this.prisma.board.update({ where: { id: boardId }, data: { name, updatedAt: new Date() } });
-  }
-
-  async remove(boardId: string): Promise<void> {
-    await this.prisma.board.delete({ where: { id: boardId } });
-  }
-
-  async addMember(boardId: string, email: string, role: 'EDITOR' | 'VIEWER'): Promise<MemberDto> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user) throw new AppException(404, 'USER_NOT_FOUND', 'No account uses this e-mail address');
-    await this.prisma.boardMember.create({ data: { boardId, userId: user.id, role } });
-    return toMemberDto(user, role);
-  }
-
-  async changeRole(boardId: string, userId: string, role: 'EDITOR' | 'VIEWER'): Promise<MemberDto> {
-    const member = await this.requireMember(boardId, userId);
-    if (member.role === 'OWNER') throw new AppException(422, 'OWNER_IMMUTABLE', 'The owner role cannot be changed');
-    const updated = await this.prisma.boardMember.update({
-      where: { boardId_userId: { boardId, userId } },
-      data: { role },
-      include: { user: true },
+  rename(boardId: string, name: string): Promise<void> {
+    return this.transactions.run(async (tx, events) => {
+      await tx.board.update({ where: { id: boardId }, data: { name, updatedAt: new Date() } });
+      events.emit({ type: 'board.updated', boardId, data: { name } });
     });
-    return toMemberDto(updated.user, updated.role);
   }
 
-  async removeMember(boardId: string, userId: string): Promise<void> {
-    const member = await this.requireMember(boardId, userId);
-    if (member.role === 'OWNER') throw new AppException(422, 'OWNER_IMMUTABLE', 'The owner cannot leave the board');
-    await this.prisma.boardMember.delete({ where: { boardId_userId: { boardId, userId } } });
+  remove(boardId: string): Promise<void> {
+    return this.transactions.run(async (tx, events) => {
+      await tx.board.delete({ where: { id: boardId } });
+      events.emit({ type: 'board.deleted', boardId, data: {} });
+    });
   }
 
-  private async requireMember(boardId: string, userId: string) {
-    const member = await this.prisma.boardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+  addMember(boardId: string, email: string, role: 'EDITOR' | 'VIEWER'): Promise<MemberDto> {
+    return this.transactions.run(async (tx, events) => {
+      const user = await tx.user.findUnique({ where: { email } });
+      if (!user) throw new AppException(404, 'USER_NOT_FOUND', 'No account uses this e-mail address');
+      await tx.boardMember.create({ data: { boardId, userId: user.id, role } });
+      const member = toMemberDto(user, role);
+      events.emit({ type: 'member.added', boardId, data: { member } });
+      return member;
+    });
+  }
+
+  changeRole(boardId: string, userId: string, role: 'EDITOR' | 'VIEWER'): Promise<MemberDto> {
+    return this.transactions.run(async (tx, events) => {
+      const member = await this.requireMember(tx, boardId, userId);
+      if (member.role === 'OWNER') throw new AppException(422, 'OWNER_IMMUTABLE', 'The owner role cannot be changed');
+      const updated = await tx.boardMember.update({
+        where: { boardId_userId: { boardId, userId } },
+        data: { role },
+        include: { user: true },
+      });
+      const result = toMemberDto(updated.user, updated.role);
+      events.emit({ type: 'member.updated', boardId, data: { member: result } });
+      return result;
+    });
+  }
+
+  removeMember(boardId: string, userId: string): Promise<void> {
+    return this.transactions.run(async (tx, events) => {
+      const member = await this.requireMember(tx, boardId, userId);
+      if (member.role === 'OWNER') throw new AppException(422, 'OWNER_IMMUTABLE', 'The owner cannot leave the board');
+      await tx.boardMember.delete({ where: { boardId_userId: { boardId, userId } } });
+      events.emit({ type: 'member.removed', boardId, data: { userId } });
+    });
+  }
+
+  private async requireMember(tx: Tx, boardId: string, userId: string) {
+    const member = await tx.boardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
     if (!member) throw new AppException(404, 'NOT_FOUND', 'The member was not found');
     return member;
   }

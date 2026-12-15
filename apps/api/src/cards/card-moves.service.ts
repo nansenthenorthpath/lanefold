@@ -20,7 +20,7 @@ export class CardMovesService {
   move(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
     if (dto.afterId === cardId)
       throw new AppException(400, 'VALIDATION_FAILED', 'A card cannot be placed after itself');
-    return this.transactions.run(async (tx) => {
+    return this.transactions.run(async (tx, events) => {
       await tx.$queryRaw`SELECT id FROM cards WHERE id = ${cardId}::uuid FOR UPDATE`;
       const card = await tx.card.findUnique({ where: { id: cardId } });
       if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
@@ -85,7 +85,9 @@ export class CardMovesService {
         where: { id: cardId },
         include: { labels: { select: { labelId: true } } },
       });
-      return toCardDto(moved);
+      const result = toCardDto(moved);
+      events.emit({ type: 'card.moved', boardId: card.boardId, data: { card: result, fromColumnId: sourceId } });
+      return result;
     });
   }
 }

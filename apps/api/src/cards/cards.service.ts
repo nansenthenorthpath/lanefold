@@ -25,7 +25,7 @@ export class CardsService {
   }
 
   create(boardId: string, actorId: string, dto: CreateCardDto): Promise<CardDto> {
-    return this.transactions.run(async (tx) => {
+    return this.transactions.run(async (tx, events) => {
       await assertColumn(tx, boardId, dto.columnId);
       if (dto.assigneeId) await assertAssignee(tx, boardId, dto.assigneeId);
       const labelIds = await assertLabels(tx, boardId, dto.labelIds ?? []);
@@ -62,12 +62,14 @@ export class CardsService {
           changes: { title: { from: null, to: card.title } },
         },
       });
-      return toCardDto(card);
+      const result = toCardDto(card);
+      events.emit({ type: 'card.created', boardId, data: { card: result } });
+      return result;
     });
   }
 
   update(cardId: string, actorId: string, dto: UpdateCardDto): Promise<CardDto> {
-    return this.transactions.run(async (tx) => {
+    return this.transactions.run(async (tx, events) => {
       const current = await tx.card.findUnique({ where: { id: cardId }, include: WITH_LABELS });
       if (!current) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
       if (current.version !== dto.version) throw this.conflict(current);
@@ -135,12 +137,19 @@ export class CardsService {
       await tx.cardActivity.create({
         data: { cardId, boardId, actorId, kind: 'updated', changes: changes as Prisma.InputJsonObject },
       });
-      return toCardDto(await tx.card.findUniqueOrThrow({ where: { id: cardId }, include: WITH_LABELS }));
+      const result = toCardDto(await tx.card.findUniqueOrThrow({ where: { id: cardId }, include: WITH_LABELS }));
+      events.emit({ type: 'card.updated', boardId, data: { card: result } });
+      return result;
     });
   }
 
-  async remove(cardId: string): Promise<void> {
-    await this.prisma.card.delete({ where: { id: cardId } });
+  remove(cardId: string): Promise<void> {
+    return this.transactions.run(async (tx, events) => {
+      const card = await tx.card.findUnique({ where: { id: cardId }, select: { boardId: true, columnId: true } });
+      if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
+      await tx.card.delete({ where: { id: cardId } });
+      events.emit({ type: 'card.deleted', boardId: card.boardId, data: { cardId, columnId: card.columnId } });
+    });
   }
 
   async activity(cardId: string): Promise<ActivityPageDto> {

@@ -94,3 +94,29 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Moves and versions.** A move ignores the card's version and does not bump it, so dragging a card never makes someone's open edit conflict. Two simultaneous moves of one card serialise on the card lock and the later one wins. Moves are recorded in history (`moved`), with the old and new column, or the old and new key for a reorder.
 
 **Trade-off.** Every move briefly locks one or two column rows, so moves into the same column are serialised. At the expected load this is far cheaper than renumbering the column.
+
+## 2026-12-15 — Real-time: publish after commit, fan out through Redis
+
+**Decision.** Services never publish directly. Inside a transaction they `emit` events into a sink, and the transaction runner hands the list to the bus only after the commit succeeds, so a rolled-back change (conflict, validation failure, full column) never reaches anyone. The bus publishes to one Redis channel and every api instance subscribes and delivers to its own sockets, which is why a client on instance B sees a change made through instance A; the tests run two instances against one Redis to prove it.
+
+**Echo suppression.** Clients send an `X-Client-Id` header with each request and the same id when connecting. Events carry the origin id and are skipped for sockets with that id, so the tab that made the change does not see it twice, while the same user's other tabs do.
+
+**Authorization.** A socket authenticates with the JWT at connect time and must `board:join` each board, which checks membership and the read permission. Removing a member (or deleting a board) publishes an event that makes every instance take that user's sockets out of the room and send `board:revoked`; later events are not delivered and joining again is refused.
+
+**Trade-off.** Publishing after commit is not atomic with the commit: if the process dies in between, the event is lost. Clients refetch the board when they reconnect, which covers that gap; an outbox table would close it at the cost of a relay process. Redis being down never fails a request: the publish is logged and skipped.
+
+## 2026-12-15 — Real-time: publish after commit, fan out through Redis
+
+**Decision.** Services never publish directly. Inside a transaction they `emit` events into a sink, and the transaction runner hands the list to the bus only after the commit succeeds, so a rolled-back change (conflict, validation failure, full column) never reaches anyone. The bus publishes to one Redis channel and every api instance subscribes and delivers to its own sockets, which is why a client on instance B sees a change made through instance A; the tests run two instances against one Redis to prove it.
+
+**Echo suppression.** Clients send an `X-Client-Id` header with each request and the same id when connecting. Events carry the origin id and are skipped for sockets with that id, so the tab that made the change does not see it twice, while the same user's other tabs do.
+
+**Authorization.** A socket authenticates with the JWT at connect time and must `board:join` each board, which checks membership and the read permission. Removing a member (or deleting a board) publishes an event that makes every instance take that user's sockets out of the room and send `board:revoked`; later events are not delivered and joining again is refused.
+
+**Trade-off.** Publishing after commit is not atomic with the commit: if the process dies in between, the event is lost. Clients refetch the board when they reconnect, which covers that gap; an outbox table would close it at the cost of a relay process. Redis being down never fails a request: the publish is logged and skipped.
+
+## 2026-12-15 — Two layers of end-to-end tests after every section
+
+**Decision.** The API suite on a throw-away PostgreSQL and Redis (Testcontainers) checks rules and concurrency in depth. A Playwright suite then drives the built server against the compose database, as a client would: first the HTTP API, and from the interface slices onward the real pages at desktop and phone widths. Both must pass before a section is merged.
+
+**Trade-off.** Playwright uses the shared development database and seeded users, so its tests create and delete their own data and never depend on counts.

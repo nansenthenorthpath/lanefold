@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
+import { requestContextMiddleware } from './common/request-context';
 import { createValidationPipe } from './common/validation';
 
 export function buildOpenApi(app: INestApplication): OpenAPIObject {
@@ -14,6 +15,7 @@ export function buildOpenApi(app: INestApplication): OpenAPIObject {
 }
 
 export function configureApp(app: INestApplication): void {
+  app.use(requestContextMiddleware);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(createValidationPipe());
   app.useGlobalFilters(new AllExceptionsFilter());
