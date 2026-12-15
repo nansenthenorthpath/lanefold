@@ -39,6 +39,8 @@ export default defineConfig({
       env: {
         PORT: String(apiPort),
         EMBEDDED_WORKER: 'true',
+        RATE_LIMIT_ENABLED: 'false',
+        LOG_REQUESTS: 'false',
         DATABASE_URL: database,
         REDIS_URL: redis,
         JWT_SECRET: 'playwright-secret-that-is-long-enough',
