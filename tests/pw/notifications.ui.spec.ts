@@ -20,7 +20,10 @@ async function setup(request: import('@playwright/test').APIRequestContext) {
   return { fixture, cardId: cardId!, editorHeaders };
 }
 
-test('shows a live unread badge for a mention, opens the card from the inbox and clears the badge', async ({ page, request }) => {
+test('shows a live unread badge for a mention, opens the card from the inbox and clears the badge', async ({
+  page,
+  request,
+}) => {
   const { fixture, cardId, editorHeaders } = await setup(request);
   try {
     await signInAs(page, OWNER);
@@ -39,14 +42,19 @@ test('shows a live unread badge for a mention, opens the card from the inbox and
     await expect(item).toBeVisible();
     await page.screenshot({ path: `test-results/inbox-${test.info().project.name}.png` });
     await item.click();
-    await expect(page.getByRole('complementary', { name: 'Card details' }).getByLabel('Title')).toHaveValue('Needs attention');
+    await expect(page.getByRole('complementary', { name: 'Card details' }).getByLabel('Title')).toHaveValue(
+      'Needs attention',
+    );
     await expect.poll(() => unreadCount(page)).toBe(before);
   } finally {
     await fixture.cleanup();
   }
 });
 
-test('folds quick changes of a card assigned to me into one entry and marks everything read', async ({ page, request }) => {
+test('folds quick changes of a card assigned to me into one entry and marks everything read', async ({
+  page,
+  request,
+}) => {
   const { fixture, cardId, editorHeaders } = await setup(request);
   const me = (await (await request.get('/api/auth/me', { headers: fixture.headers })).json()) as { id: string };
   await request.patch(`/api/cards/${cardId}`, { headers: fixture.headers, data: { version: 1, assigneeId: me.id } });
@@ -83,9 +91,14 @@ test('fits the phone screen and shows Ukrainian text', async ({ page, request, i
     await page.getByLabel('Електронна пошта').or(page.getByLabel('E-mail')).fill(OWNER);
     await page.getByLabel('Пароль').fill('Password123!');
     await page.getByRole('button', { name: 'Увійти' }).click();
-    await page.getByRole('navigation', { name: 'Головна навігація' }).getByRole('link', { name: /Вхідні/ }).click();
+    await page
+      .getByRole('navigation', { name: 'Головна навігація' })
+      .getByRole('link', { name: /Вхідні/ })
+      .click();
     await expect(page.getByRole('button', { name: /змінив\(ла\)/ }).first()).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow).toBeLessThanOrEqual(0);
   } finally {
     await fixture.cleanup();

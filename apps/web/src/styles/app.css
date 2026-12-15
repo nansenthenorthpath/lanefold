@@ -121,7 +121,7 @@ mark {
 }
 
 @media (max-width: 860px) {
-.facets {
+  .facets {
     max-height: 360px;
   }
 }

@@ -45,9 +45,17 @@ function Card({ id, overlay = false }: { id: string; overlay?: boolean }) {
   const { t } = useI18n();
   const card = CARDS[id] as PreviewCard;
   const drag = useDraggable({ id, disabled: overlay });
+  const drop = useDroppable({ id: `card:${id}`, disabled: overlay });
   return (
     <div
-      ref={overlay ? undefined : drag.setNodeRef}
+      ref={
+        overlay
+          ? undefined
+          : (node) => {
+              drag.setNodeRef(node);
+              drop.setNodeRef(node);
+            }
+      }
       className={`preview__card${drag.isDragging ? ' is-dragging' : ''}${overlay ? ' is-overlay' : ''}`}
       {...(overlay ? {} : { ...drag.attributes, ...drag.listeners })}
     >
@@ -94,14 +102,21 @@ export function PreviewBoard() {
 
   const onEnd = (event: DragEndEvent) => {
     setActive(null);
-    const to = event.over?.id as ColumnId | undefined;
+    const overId = event.over ? String(event.over.id) : null;
     const id = String(event.active.id);
-    if (!to) return;
+    if (!overId) return;
     setColumns((current) => {
-      const from = (Object.keys(current) as ColumnId[]).find((key) => current[key].includes(id));
+      const keys = Object.keys(current) as ColumnId[];
+      const from = keys.find((key) => current[key].includes(id));
+      const beforeId = overId.startsWith('card:') ? overId.slice(5) : null;
+      const to = beforeId ? keys.find((key) => current[key].includes(beforeId)) : (overId as ColumnId);
+      if (!from || !to || beforeId === id) return current;
       const limit = COLUMNS.find((column) => column.id === to)?.limit;
-      if (!from || from === to || (limit !== undefined && current[to].length >= limit)) return current;
-      return { ...current, [from]: current[from].filter((item) => item !== id), [to]: [...current[to], id] };
+      if (from !== to && limit !== undefined && current[to].length >= limit) return current;
+      const target = current[to].filter((item) => item !== id);
+      const index = beforeId ? target.indexOf(beforeId) : target.length;
+      target.splice(index, 0, id);
+      return { ...current, [from]: current[from].filter((item) => item !== id), [to]: target };
     });
   };
 
