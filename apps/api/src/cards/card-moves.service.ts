@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AppException } from '../common/errors/app-exception';
 import { keyBetween, needsRebalance, spreadKeys } from '../ordering/fractional-index';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
+import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { neighbourKeys } from './card-move';
 import { toCardDto } from './card-mapper';
 import { CardDto } from './cards.dto';
@@ -17,26 +18,36 @@ interface LockedColumn {
 export class CardMovesService {
   constructor(private readonly transactions: TransactionRunner) {}
 
-  move(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
+  async move(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
     if (dto.afterId === cardId)
       throw new AppException(400, 'VALIDATION_FAILED', 'A card cannot be placed after itself');
+    return retryWhileRelocated(() => this.attempt(cardId, actorId, dto));
+  }
+
+  private attempt(cardId: string, actorId: string, dto: MoveCardDto): Promise<CardDto> {
     return this.transactions.run(async (tx, events) => {
-      await tx.$queryRaw`SELECT id FROM cards WHERE id = ${cardId}::uuid FOR UPDATE`;
-      const card = await tx.card.findUnique({ where: { id: cardId } });
-      if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
-      if (card.archivedAt || !card.columnId) {
+      const probe = await tx.card.findUnique({
+        where: { id: cardId },
+        select: { boardId: true, columnId: true, archivedAt: true },
+      });
+      if (!probe) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
+      if (probe.archivedAt || !probe.columnId) {
         throw new AppException(422, 'CARD_ARCHIVED', 'Restore the card before moving it');
       }
 
       const target = await tx.column.findFirst({
-        where: { id: dto.columnId, boardId: card.boardId },
+        where: { id: dto.columnId, boardId: probe.boardId },
         select: { id: true },
       });
       if (!target) throw new AppException(422, 'REFERENCE_INVALID', 'The column does not belong to this board');
 
-      const sourceId = card.columnId;
+      const sourceId = probe.columnId;
       const crossing = sourceId !== dto.columnId;
       const locked = await lockColumns(tx, [...new Set([sourceId, dto.columnId])]);
+      await tx.$queryRaw`SELECT id FROM cards WHERE id = ${cardId}::uuid FOR UPDATE`;
+      const card = await tx.card.findUnique({ where: { id: cardId } });
+      if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
+      if (card.columnId !== sourceId || card.archivedAt) throw new CardRelocated();
       const targetColumn = locked.find((column) => column.id === dto.columnId);
       if (crossing && targetColumn?.wip_limit != null && targetColumn.card_count >= targetColumn.wip_limit) {
         throw new AppException(409, 'WIP_LIMIT_REACHED', `This column allows at most ${targetColumn.wip_limit} cards`, {

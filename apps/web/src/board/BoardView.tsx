@@ -16,6 +16,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
+import { CardPanel } from '../card/CardPanel';
 import { FacetPanel } from '../search/FacetPanel';
 import { ResultsView } from '../search/ResultsView';
 import { SearchBar } from '../search/SearchBar';
@@ -47,7 +48,29 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const gate = useMemo(() => new EventGate(), []);
   const [params, setParams] = useSearchParams();
   const searchState = useMemo(() => parseState(params), [params]);
-  const updateSearch = useCallback((next: SearchState) => setParams(toParams(next), { replace: true }), [setParams]);
+  const cardId = params.get('card');
+  const updateSearch = useCallback(
+    (next: SearchState) => {
+      const target = toParams(next);
+      const open = new URLSearchParams(window.location.search).get('card');
+      if (open) target.set('card', open);
+      setParams(target, { replace: true });
+    },
+    [setParams],
+  );
+  const openCard = useCallback(
+    (card: Card) => {
+      const target = new URLSearchParams(window.location.search);
+      target.set('card', card.id);
+      setParams(target);
+    },
+    [setParams],
+  );
+  const closeCard = useCallback(() => {
+    const target = new URLSearchParams(window.location.search);
+    target.delete('card');
+    setParams(target, { replace: true });
+  }, [setParams]);
   const filtering = isFiltering(searchState);
   const listMode = searchState.view === 'list' || filtering;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -79,7 +102,10 @@ export function BoardView({ board }: { board: BoardDetail }) {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] },
+    }),
   );
 
   const locate = useCallback((event: DragMoveEvent | DragEndEvent): Hover | null => {
@@ -208,7 +234,15 @@ export function BoardView({ board }: { board: BoardDetail }) {
           />
         )}
         <div className="board-main">
-          {listMode && <ResultsView board={board} state={searchState} search={search} onChange={updateSearch} />}
+          {listMode && (
+            <ResultsView
+              board={board}
+              state={searchState}
+              search={search}
+              onChange={updateSearch}
+              onOpenCard={openCard}
+            />
+          )}
           {!listMode && (
             <DndContext
               sensors={sensors}
@@ -233,6 +267,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
                       insertIndex={hover?.columnId === column.id && !blockedFor(column.id) ? hover.index : null}
                       blocked={blockedFor(column.id)}
                       onEdit={(target) => setDialog({ column: target })}
+                      onOpenCard={openCard}
                     />
                   ))}
                 </div>
@@ -247,6 +282,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
         </div>
       </div>
 
+      {cardId && <CardPanel board={board} cardId={cardId} onClose={closeCard} />}
       <ColumnDialog
         boardId={board.id}
         columns={board.columns}

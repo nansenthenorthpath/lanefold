@@ -1,13 +1,45 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { isUUID } from 'class-validator';
 import { AppException } from '../common/errors/app-exception';
 import { keyBetween } from '../ordering/fractional-index';
 import { PrismaService } from '../prisma/prisma.service';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
+import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { assertAssignee, assertColumn, assertLabels } from './card-references';
 import { CardWithLabels, toCardDto } from './card-mapper';
 import { ActivityPageDto, CardDto, CreateCardDto, UpdateCardDto } from './cards.dto';
 import { mergeCustom, validateCustomValues } from './custom-values';
+
+interface ActivityRow {
+  id: string;
+  kind: string;
+  actor_id: string | null;
+  changes: Record<string, unknown>;
+  created_at: Date;
+  created_text: string;
+}
+
+function encodeActivityCursor(at: string, id: string): string {
+  return Buffer.from(JSON.stringify({ at, id }), 'utf8').toString('base64url');
+}
+
+function decodeActivityCursor(value: string): { at: string; id: string } {
+  try {
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as { at?: unknown; id?: unknown };
+    if (
+      typeof parsed.at === 'string' &&
+      typeof parsed.id === 'string' &&
+      isUUID(parsed.id) &&
+      !Number.isNaN(Date.parse(parsed.at))
+    ) {
+      return { at: parsed.at, id: parsed.id };
+    }
+  } catch {
+    // fall through to the error below
+  }
+  throw new AppException(400, 'INVALID_CURSOR', 'The page cursor is not valid. Start from the first page');
+}
 
 const WITH_LABELS = { labels: { select: { labelId: true } } } as const;
 
@@ -144,28 +176,42 @@ export class CardsService {
   }
 
   remove(cardId: string): Promise<void> {
+    return retryWhileRelocated(() => this.removeOnce(cardId));
+  }
+
+  private removeOnce(cardId: string): Promise<void> {
     return this.transactions.run(async (tx, events) => {
-      const card = await tx.card.findUnique({ where: { id: cardId }, select: { boardId: true, columnId: true } });
+      const probe = await tx.card.findUnique({ where: { id: cardId }, select: { boardId: true, columnId: true } });
+      if (!probe) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
+      if (probe.columnId) await tx.$queryRaw`SELECT id FROM columns WHERE id = ${probe.columnId}::uuid FOR UPDATE`;
+      const card = await tx.card.findUnique({ where: { id: cardId }, select: { columnId: true } });
       if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
+      if (card.columnId !== probe.columnId) throw new CardRelocated();
       await tx.card.delete({ where: { id: cardId } });
-      events.emit({ type: 'card.deleted', boardId: card.boardId, data: { cardId, columnId: card.columnId } });
+      events.emit({ type: 'card.deleted', boardId: probe.boardId, data: { cardId, columnId: probe.columnId } });
     });
   }
 
-  async activity(cardId: string): Promise<ActivityPageDto> {
-    const rows = await this.prisma.cardActivity.findMany({
-      where: { cardId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: 200,
-    });
+  async activity(cardId: string, limit: number, cursor: string | undefined): Promise<ActivityPageDto> {
+    const after = cursor ? decodeActivityCursor(cursor) : null;
+    const rows = await this.prisma.$queryRaw<ActivityRow[]>`
+      SELECT id, kind, actor_id, changes, created_at, created_at::text AS created_text
+      FROM card_activity
+      WHERE card_id = ${cardId}::uuid
+        AND (${after === null}::boolean OR (created_at, id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+      ORDER BY created_at DESC, id DESC
+      LIMIT ${limit + 1}`;
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
     return {
-      items: rows.map((row) => ({
+      items: page.map((row) => ({
         id: row.id,
         kind: row.kind,
-        actorId: row.actorId,
-        changes: row.changes as Record<string, unknown>,
-        createdAt: row.createdAt.toISOString(),
+        actorId: row.actor_id,
+        changes: row.changes,
+        createdAt: row.created_at.toISOString(),
       })),
+      nextCursor: rows.length > limit && last ? encodeActivityCursor(last.created_text, last.id) : null,
     };
   }
 

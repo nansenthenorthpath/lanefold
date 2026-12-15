@@ -3,7 +3,7 @@ import { CalendarDays, SearchX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { ErrorState, State } from '../components/StateViews';
 import { Skeleton } from '../components/Skeleton';
-import type { BoardDetail } from '../board/board-cache';
+import type { BoardDetail, Card } from '../board/board-cache';
 import { useI18n } from '../i18n/i18n';
 import { Highlighted } from './highlight';
 import { clearFilters, type SearchState } from './search-state';
@@ -16,9 +16,10 @@ interface Props {
   state: SearchState;
   search: ReturnType<typeof useSearch>;
   onChange: (next: SearchState) => void;
+  onOpenCard: (card: Card) => void;
 }
 
-export function ResultsView({ board, state, search, onChange }: Props) {
+export function ResultsView({ board, state, search, onChange, onOpenCard }: Props) {
   const { t, locale } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const items = search.data?.pages.flatMap((page) => page.items) ?? [];
@@ -83,7 +84,11 @@ export function ResultsView({ board, state, search, onChange }: Props) {
               <article
                 key={card.id}
                 className="result"
+                role="button"
+                tabIndex={0}
                 style={{ transform: `translateY(${row.start}px)`, height: ROW }}
+                onClick={() => onOpenCard(card)}
+                onKeyDown={(event) => event.key === 'Enter' && onOpenCard(card)}
               >
                 <h3 className="result__title">
                   <Highlighted text={card.title} ranges={highlight.title} />

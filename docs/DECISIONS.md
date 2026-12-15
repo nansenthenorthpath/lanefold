@@ -154,3 +154,13 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Scale.** The results are paged with the server cursor 50 at a time and rendered through a virtual list with fixed-height rows, so 48,000 results scroll with about 25 rows in the page.
 
 **Known limit.** Real-time card events refetch the open result pages, which keeps the list correct but costs a request per event while a search is open; a debounce can be added if it shows up in measurements.
+
+## 2026-12-15 — Card panel: edit with a version, resolve a conflict by choosing
+
+**Panel.** A card opens in a side panel addressed by `?card=<id>`, so it can be linked and survives a reload; Escape closes it and on a phone it fills the screen. The form sends only the fields that changed, with the version it was loaded from.
+
+**Conflicts.** If the server answers 409 `CARD_CONFLICT`, the response already carries the current card. The dialog lists the fields both sides changed with their value and the user's value, and offers two actions: take theirs (reset the form to the server's card) or overwrite (send the same change again on top of the new version). Fields the other person changed that the user did not touch are kept either way. While the user is editing, a live update from someone else shows a banner instead of replacing what they typed.
+
+**Read-only.** For a viewer the fields are disabled and the save and delete buttons are not rendered; the tile loses its drag attributes so it is a normal clickable control instead of a disabled one.
+
+**Keyboard.** Space picks up and drops a card, Escape cancels, and Enter opens the panel, so opening a card never starts a drag by accident.

@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Access, AccessContext } from '../access/access-context';
 import { BoardAccess } from '../access/board-access.decorator';
 import { AuthUser, CurrentUser } from '../auth/auth-user';
-import { ActivityPageDto, CardDto, CreateCardDto, UpdateCardDto } from './cards.dto';
+import { ActivityPageDto, ActivityQueryDto, CardDto, CreateCardDto, UpdateCardDto } from './cards.dto';
 import { CardMovesService } from './card-moves.service';
 import { CardsService } from './cards.service';
 import { MoveCardDto } from './move-card.dto';
@@ -64,7 +64,7 @@ export class CardsController {
   @Get('cards/:id/activity')
   @BoardAccess('board.read', 'card')
   @ApiOkResponse({ type: ActivityPageDto })
-  activity(@Param('id', ParseUUIDPipe) id: string): Promise<ActivityPageDto> {
-    return this.cards.activity(id);
+  activity(@Param('id', ParseUUIDPipe) id: string, @Query() query: ActivityQueryDto): Promise<ActivityPageDto> {
+    return this.cards.activity(id, query.limit ?? 50, query.cursor);
   }
 }
