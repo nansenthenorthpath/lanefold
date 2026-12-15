@@ -1,8 +1,8 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { GripVertical, Lock, Plus, Settings2 } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Lock, Plus, Settings2 } from 'lucide-react';
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
 import { useI18n } from '../i18n/i18n';
 import { flatten, isFull, type BoardDetail, type Card, type Column } from './board-cache';
 import { CardTile } from './CardTile';
@@ -72,38 +72,23 @@ export function ColumnView({ column, board, canEdit, registry, insertIndex, bloc
       style={{ transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition }}
       aria-label={column.name}
     >
-      <header className="column__head">
-        {canEdit && (
-          <button
-            type="button"
-            className="icon-btn column__grip"
-            aria-label={t('board.dragColumn', { column: column.name })}
-            {...sortable.attributes}
-            {...sortable.listeners}
-          >
-            <GripVertical size={16} aria-hidden="true" />
-          </button>
-        )}
+      <header className="column__head" {...(canEdit ? { ...sortable.attributes, ...sortable.listeners } : {})} aria-label={canEdit ? t('board.dragColumn', { column: column.name }) : undefined}>
         <h2 className="column__name">{column.name}</h2>
         <span
-          className={`wip${full ? ' wip--full' : ''}${near ? ' wip--near' : ''}`}
-          aria-label={
-            limited
-              ? `${t('board.wipUsage', { count: column.cardCount, limit: column.wipLimit as number })}`
-              : undefined
-          }
+          className={`wip num${full ? ' wip--full' : ''}${near ? ' wip--near' : ''}`}
+          aria-label={limited ? `${t('board.wipUsage', { count: column.cardCount, limit: column.wipLimit as number })}` : undefined}
         >
           {limited ? `${column.cardCount} / ${column.wipLimit}` : column.cardCount}
         </span>
         {canEdit && (
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={`${t('board.editColumn')}: ${column.name}`}
-            onClick={() => onEdit(column)}
-          >
-            <Settings2 size={16} aria-hidden="true" />
+          <button type="button" className="icon-btn icon-btn--sm column__edit" aria-label={`${t('board.editColumn')}: ${column.name}`} onClick={() => onEdit(column)} onPointerDown={(event) => event.stopPropagation()}>
+            <Settings2 size={14} aria-hidden="true" />
           </button>
+        )}
+        {limited && (
+          <span className="meter" aria-hidden="true">
+            <span className={`meter__fill${full ? ' is-full' : near ? ' is-near' : ''}`} style={{ width: `${Math.min(100, (column.cardCount / (column.wipLimit as number)) * 100)}%` }} />
+          </span>
         )}
       </header>
 
@@ -152,15 +137,18 @@ function AddCard({ column, board }: { column: Column; board: BoardDetail }) {
     event.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;
-    create.mutate(
-      { title: trimmed, columnId: column.id },
-      {
-        onSuccess: () => {
-          setTitle('');
-          setOpen(false);
-        },
-      },
-    );
+    create.mutate({ title: trimmed, columnId: column.id }, { onSuccess: () => setTitle('') });
+  };
+
+  const paste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const lines = event.clipboardData
+      .getData('text')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lines.length < 2) return;
+    event.preventDefault();
+    for (const line of lines) create.mutate({ title: line.slice(0, 300), columnId: column.id });
   };
 
   if (!open) {
@@ -184,16 +172,10 @@ function AddCard({ column, board }: { column: Column; board: BoardDetail }) {
         placeholder={t('board.cardTitlePlaceholder')}
         autoFocus
         onChange={(event) => setTitle(event.target.value)}
+        onPaste={paste}
         onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
       />
-      <div className="column__form-actions">
-        <button type="button" className="btn" onClick={() => setOpen(false)}>
-          {t('common.cancel')}
-        </button>
-        <button type="submit" className="btn btn--primary" disabled={create.isPending}>
-          {t('board.addCardSubmit')}
-        </button>
-      </div>
+      <p className="column__form-hint">{t('board.quickAddHint')}</p>
     </form>
   );
 }

@@ -5,7 +5,7 @@ import { columnPositionAfter } from '../columns/column-positions';
 import { toColumnDto } from '../columns/columns.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
-import { BoardDetailDto, BoardSummaryDto, MemberDto } from './boards.dto';
+import { BoardDetailDto, BoardSummaryDto, MemberDto, NewColumnDto } from './boards.dto';
 
 const DEFAULT_COLUMNS = [
   { name: 'To do', isDone: false },
@@ -23,28 +23,69 @@ export class BoardsService {
   async list(userId: string): Promise<BoardSummaryDto[]> {
     const memberships = await this.prisma.boardMember.findMany({
       where: { userId },
-      include: { board: { include: { _count: { select: { members: true } } } } },
+      include: {
+        board: { include: { _count: { select: { members: true } }, columns: { orderBy: { position: 'asc' } } } },
+      },
       orderBy: { board: { name: 'asc' } },
     });
-    return memberships.map((member) => ({
-      id: member.board.id,
-      name: member.board.name,
-      role: member.role,
-      memberCount: member.board._count.members,
-    }));
+    const ids = memberships.map((member) => member.boardId);
+    const activity = await this.prisma.$queryRaw<{ board_id: string; last: Date }[]>`
+      SELECT board_id::text AS board_id, max(updated_at) AS last FROM cards WHERE board_id = ANY(${ids}::uuid[]) GROUP BY board_id`;
+    const lastByBoard = new Map(activity.map((row) => [row.board_id, row.last]));
+    return memberships.map((member) => {
+      const columns = member.board.columns.map((column) => ({
+        name: column.name,
+        cardCount: column.cardCount,
+        wipLimit: column.wipLimit,
+        isDone: column.isDone,
+      }));
+      return {
+        id: member.board.id,
+        name: member.board.name,
+        role: member.role,
+        memberCount: member.board._count.members,
+        columns,
+        cardCount: columns.reduce((sum, column) => sum + column.cardCount, 0),
+        wipAlert: columns.some((column) => column.wipLimit !== null && column.cardCount >= column.wipLimit),
+        lastActivityAt: lastByBoard.get(member.board.id)?.toISOString() ?? null,
+      };
+    });
   }
 
-  create(userId: string, name: string): Promise<BoardSummaryDto> {
+  create(userId: string, name: string, startingColumns?: NewColumnDto[]): Promise<BoardSummaryDto> {
     return this.transactions.run(async (tx) => {
       const board = await tx.board.create({ data: { name } });
       await tx.boardMember.create({ data: { boardId: board.id, userId, role: 'OWNER' } });
       let previous: string | null | undefined;
-      for (const column of DEFAULT_COLUMNS) {
+      const plan =
+        startingColumns && startingColumns.length > 0
+          ? startingColumns.map((column) => ({
+              name: column.name,
+              isDone: column.isDone ?? false,
+              wipLimit: column.wipLimit ?? null,
+            }))
+          : DEFAULT_COLUMNS.map((column) => ({ ...column, wipLimit: null }));
+      for (const column of plan) {
         const position = await columnPositionAfter(tx, board.id, previous === undefined ? undefined : previous);
         const created = await tx.column.create({ data: { boardId: board.id, position, ...column } });
         previous = created.id;
       }
-      return { id: board.id, name: board.name, role: 'OWNER', memberCount: 1 };
+      const columns = DEFAULT_COLUMNS.map((column) => ({
+        name: column.name,
+        cardCount: 0,
+        wipLimit: null,
+        isDone: column.isDone,
+      }));
+      return {
+        id: board.id,
+        name: board.name,
+        role: 'OWNER',
+        memberCount: 1,
+        columns,
+        cardCount: 0,
+        wipAlert: false,
+        lastActivityAt: null,
+      };
     });
   }
 

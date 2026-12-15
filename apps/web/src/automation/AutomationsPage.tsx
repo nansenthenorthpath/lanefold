@@ -7,6 +7,7 @@ import type { BoardDetail } from '../board/board-cache';
 import { Skeleton } from '../components/Skeleton';
 import { ErrorState, State } from '../components/StateViews';
 import { useI18n } from '../i18n/i18n';
+import { usePageTitle } from '../ui/hooks';
 import { ForbiddenPage } from '../pages/ForbiddenPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RuleDialog } from './RuleDialog';
@@ -26,6 +27,7 @@ export function AutomationsPage() {
   const { boardId = '' } = useParams();
   const board = useBoardDetail(boardId);
   const [tab, setTab] = useState<'rules' | 'log'>('rules');
+  usePageTitle(t('auto.title'));
 
   if (board.error instanceof ApiError && board.error.status === 403) return <ForbiddenPage />;
   if (board.error instanceof ApiError && board.error.status === 404) return <NotFoundPage />;
@@ -35,32 +37,29 @@ export function AutomationsPage() {
   if (board.data.role !== 'OWNER') return <ForbiddenPage />;
 
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <Link className="link-btn" to={`/boards/${boardId}`}>
-            <ArrowLeft size={14} aria-hidden="true" /> {board.data.name}
-          </Link>
-          <h1>{t('auto.title')}</h1>
-          <p>{t('auto.subtitle')}</p>
+    <div className="screen">
+      <h1 className="visually-hidden">{t('auto.title')}</h1>
+      <div className="screen__bar">
+        <Link className="btn btn--sm btn--quiet" to={`/boards/${boardId}`}>
+          <ArrowLeft size={14} aria-hidden="true" /> {board.data.name}
+        </Link>
+        <div className="tabs" role="tablist" aria-label={t('auto.title')}>
+          {(['rules', 'log'] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={tab === name}
+              className="tabs__tab"
+              onClick={() => setTab(name)}
+            >
+              {t(name === 'rules' ? 'auto.rules' : 'auto.log')}
+            </button>
+          ))}
         </div>
       </div>
-      <div className="tabs" role="tablist">
-        {(['rules', 'log'] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={tab === name}
-            className="tabs__tab"
-            onClick={() => setTab(name)}
-          >
-            {t(name === 'rules' ? 'auto.rules' : 'auto.log')}
-          </button>
-        ))}
-      </div>
-      {tab === 'rules' ? <Rules board={board.data} /> : <Log board={board.data} />}
-    </>
+      <div className="screen__body">{tab === 'rules' ? <Rules board={board.data} /> : <Log board={board.data} />}</div>
+    </div>
   );
 }
 

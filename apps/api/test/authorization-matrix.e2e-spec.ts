@@ -46,6 +46,7 @@ const routes: Route[] = [
     url: () => '/api/auth/me',
     body: () => ({ locale: 'uk' }),
   },
+  { method: 'get', path: '/api/my-work', need: 'authenticated', url: () => '/api/my-work' },
   { method: 'get', path: '/api/boards', need: 'authenticated', url: () => '/api/boards' },
   {
     method: 'post',

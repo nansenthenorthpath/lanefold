@@ -1,9 +1,44 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { BOARD_ROLES, CUSTOM_FIELD_TYPES } from '@lanefold/shared';
-import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+
+export class NewColumnDto {
+  @ApiProperty({ example: 'In review' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name!: string;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(999)
+  wipLimit?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isDone?: boolean;
+}
 
 export class CreateBoardDto {
   @ApiProperty({ example: 'Product roadmap' })
@@ -12,6 +47,17 @@ export class CreateBoardDto {
   @MinLength(1)
   @MaxLength(120)
   name!: string;
+
+  @ApiPropertyOptional({
+    type: [NewColumnDto],
+    description: 'Starting columns; the default three are used when omitted',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ValidateNested({ each: true })
+  @Type(() => NewColumnDto)
+  columns?: NewColumnDto[];
 }
 
 export class UpdateBoardDto {
@@ -40,11 +86,22 @@ export class UpdateMemberDto {
   role!: 'EDITOR' | 'VIEWER';
 }
 
+export class ColumnPreviewDto {
+  @ApiProperty() name!: string;
+  @ApiProperty() cardCount!: number;
+  @ApiProperty({ nullable: true, type: Number }) wipLimit!: number | null;
+  @ApiProperty() isDone!: boolean;
+}
+
 export class BoardSummaryDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() name!: string;
   @ApiProperty({ enum: BOARD_ROLES }) role!: string;
   @ApiProperty() memberCount!: number;
+  @ApiProperty({ type: [ColumnPreviewDto] }) columns!: ColumnPreviewDto[];
+  @ApiProperty() cardCount!: number;
+  @ApiProperty() wipAlert!: boolean;
+  @ApiProperty({ nullable: true, type: String }) lastActivityAt!: string | null;
 }
 
 export class ColumnDto {

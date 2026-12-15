@@ -49,7 +49,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["AuthController_updateMe"];
         trace?: never;
     };
     "/api/boards": {
@@ -580,6 +580,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{boardId}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_errors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/errors.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_errorsCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{boardId}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MyWorkController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -589,7 +717,7 @@ export interface components {
             status: string;
         };
         LoginDto: {
-            /** @example olena.shevchenko@example.com */
+            /** @example olena.shevchenko@lanefold.test */
             email: string;
             /** @example Password123! */
             password: string;
@@ -599,10 +727,31 @@ export interface components {
             id: string;
             email: string;
             name: string;
+            /** @example Europe/Kyiv */
+            timeZone: string;
+            /** @enum {string} */
+            locale: "uk" | "en";
+            digestEnabled: boolean;
         };
         LoginResponseDto: {
             accessToken: string;
             user: components["schemas"]["UserDto"];
+        };
+        UpdateProfileDto: {
+            /**
+             * @description IANA time zone; applies from the next digest
+             * @example Europe/Kyiv
+             */
+            timeZone?: string;
+            /** @enum {string} */
+            locale?: "uk" | "en";
+            digestEnabled?: boolean;
+        };
+        ColumnPreviewDto: {
+            name: string;
+            cardCount: number;
+            wipLimit: number | null;
+            isDone: boolean;
         };
         BoardSummaryDto: {
             /** Format: uuid */
@@ -611,10 +760,22 @@ export interface components {
             /** @enum {string} */
             role: "OWNER" | "EDITOR" | "VIEWER";
             memberCount: number;
+            columns: components["schemas"]["ColumnPreviewDto"][];
+            cardCount: number;
+            wipAlert: boolean;
+            lastActivityAt: string | null;
+        };
+        NewColumnDto: {
+            /** @example In review */
+            name: string;
+            wipLimit?: number | null;
+            isDone?: boolean;
         };
         CreateBoardDto: {
             /** @example Product roadmap */
             name: string;
+            /** @description Starting columns; the default three are used when omitted */
+            columns?: components["schemas"]["NewColumnDto"][];
         };
         ColumnDto: {
             /** Format: uuid */
@@ -1037,6 +1198,72 @@ export interface components {
             items: components["schemas"]["RunDto"][];
             nextCursor: string | null;
         };
+        ImportDto: {
+            /** Format: uuid */
+            id: string;
+            filename: string;
+            /** @enum {string} */
+            status: "UPLOADED" | "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED" | "ROLLED_BACK";
+            headers: string[];
+            /** @description The delimiter found in the file */
+            delimiter: string;
+            /** @description The first 20 data rows, in the order of the headers */
+            preview: string[][];
+            totalRows: number | null;
+            processedRows: number;
+            created: number;
+            updated: number;
+            unchanged: number;
+            failed: number;
+            /** @description Percent of rows handled, 0 to 100 */
+            percent: number;
+            error: string | null;
+            createdAt: string;
+            finishedAt: string | null;
+        };
+        StartImportDto: {
+            /** @description Maps card fields to header names: title, description, column, assignee, priority, deadline, labels, externalId and custom: { <fieldKey>: <header> } */
+            mapping: {
+                [key: string]: unknown;
+            };
+            updateExisting?: boolean;
+            /**
+             * Format: uuid
+             * @description Used when a row has no column
+             */
+            defaultColumnId?: string;
+        };
+        CancelImportDto: {
+            /**
+             * @description Keep the cards imported so far or remove them
+             * @enum {string}
+             */
+            mode: "keep" | "rollback";
+        };
+        ImportErrorDto: {
+            row: number;
+            field: string;
+            reason: string;
+            values: string[];
+        };
+        ImportErrorPageDto: {
+            items: components["schemas"]["ImportErrorDto"][];
+            nextCursor: string | null;
+            total: number;
+        };
+        MyWorkItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boardId: string;
+            boardName: string;
+            title: string;
+            priority: string;
+            deadline: string | null;
+            columnName: string;
+            /** @enum {string} */
+            bucket: "overdue" | "soon" | "later" | "none";
+        };
     };
     responses: never;
     parameters: never;
@@ -1096,6 +1323,29 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDto"];
+                };
+            };
+        };
+    };
+    AuthController_updateMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -2464,6 +2714,226 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ImportsController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_errors: {
+        parameters: {
+            query?: {
+                limit?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportErrorPageDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_errorsCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_export: {
+        parameters: {
+            query?: {
+                /** @description Any of the card search parameters limit what is exported */
+                q?: unknown;
+            };
+            header?: never;
+            path: {
+                boardId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MyWorkController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyWorkItemDto"][];
+                };
             };
         };
     };

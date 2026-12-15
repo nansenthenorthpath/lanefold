@@ -30,7 +30,7 @@ export class BoardsController {
   @ApiBearerAuth()
   @ApiCreatedResponse({ type: BoardSummaryDto })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateBoardDto): Promise<BoardSummaryDto> {
-    return this.boards.create(user.id, dto.name);
+    return this.boards.create(user.id, dto.name, dto.columns);
   }
 
   @Get(':boardId')

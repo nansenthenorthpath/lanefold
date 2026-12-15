@@ -5,6 +5,7 @@ import type { BoardDetail } from '../board/board-cache';
 import { Dialog } from '../components/Dialog';
 import { useToast } from '../components/Toast';
 import { useI18n } from '../i18n/i18n';
+import { Glass } from '../ui/Glass';
 import { useRunBulk, type BulkActionInput, type BulkJob, type BulkSelection } from './use-bulk';
 
 type Choice = 'assign' | 'priority' | 'addLabel' | 'removeLabel' | 'move' | 'archive' | 'restore';
@@ -78,7 +79,7 @@ export function BulkBar({ board, count, selection, byFilter, onDone, onClear }: 
   };
 
   return (
-    <div className="bulkbar" role="region" aria-label={t('bulk.title')}>
+    <Glass as="div" size="md" className="bulkbar" role="region" aria-label={t('bulk.title')}>
       <span className="bulkbar__count">
         <CheckCheck size={16} aria-hidden="true" /> {t('bulk.selected', { count })}
       </span>
@@ -183,6 +184,6 @@ export function BulkBar({ board, count, selection, byFilter, onDone, onClear }: 
           </button>
         </div>
       </Dialog>
-    </div>
+    </Glass>
   );
 }
