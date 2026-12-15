@@ -9,6 +9,7 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('12h'),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  APP_URL: z.string().default('http://localhost:5173'),
   MAIL_FROM: z.string().default('Lanefold <no-reply@lanefold.local>'),
   UPLOAD_DIR: z.string().default('./uploads'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:8080'),

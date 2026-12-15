@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { Allow, IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class LoginDto {
   @ApiProperty({ example: 'olena.shevchenko@example.com' })
@@ -24,6 +24,29 @@ export class UserDto {
 
   @ApiProperty()
   name!: string;
+
+  @ApiProperty({ example: 'Europe/Kyiv' })
+  timeZone!: string;
+
+  @ApiProperty({ enum: ['uk', 'en'] })
+  locale!: string;
+
+  @ApiProperty()
+  digestEnabled!: boolean;
+}
+
+export class UpdateProfileDto {
+  @ApiPropertyOptional({ example: 'Europe/Kyiv', description: 'IANA time zone; applies from the next digest' })
+  @Allow()
+  timeZone?: string;
+
+  @ApiPropertyOptional({ enum: ['uk', 'en'] })
+  @Allow()
+  locale?: string;
+
+  @ApiPropertyOptional()
+  @Allow()
+  digestEnabled?: boolean;
 }
 
 export class LoginResponseDto {

@@ -226,3 +226,11 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Cancel.** Cancelling keeps the cards imported so far or removes them (cards created by that import only; updates to existing cards stay).
 
 **Export.** The export takes the same filters as search, reads 1,000 cards at a time in id order and writes to the response with backpressure, so memory stays flat for 50,000 cards. Every cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe, on export and on the error report.
+
+## Email digest
+
+**One digest per person per local day, at most once.** Each user row holds the next 09:00 (in their zone) as an instant, the zone it was computed in, and a unique `(user, local date)` row in `digest_log`. A sweep every minute claims one due user with `FOR UPDATE SKIP LOCKED`, writes the log row and moves the next time forward in one transaction, and only then builds and sends the mail. A second instance either skips the locked user or hits the unique key, so two workers or a restart cannot send twice. The price is at-most-once delivery: if the process dies between the claim and the send, that day's digest is lost rather than duplicated, and a failed send is recorded as failed and not retried.
+
+**Time zones and summer time.** The next time is computed with Luxon as "09:00 on the next local day", so it stays 09:00 local across the change to and from summer time, on days of 23 and 25 hours. Changing the zone in the profile does not touch the scheduled instant; the new zone is used to compute the digest after it, which is what "applies from the next digest" means. Turning the digest off stops it; turning it on again schedules the next 09:00 and does not send a catch-up.
+
+**Content and silence.** Cards assigned to the user that are due today or overdue (not archived, not in a done column) and mentions from the last 24 hours before the send time. If all three are empty the log row says `EMPTY` and no mail is sent. A digest that is more than 12 hours late after downtime is skipped instead of arriving in the afternoon. Mail is written in the language of the profile.

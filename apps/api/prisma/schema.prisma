@@ -46,12 +46,18 @@ enum CustomFieldType {
 }
 
 model User {
-  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email        String        @unique
-  name         String
-  passwordHash String        @map("password_hash")
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  memberships  BoardMember[]
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email          String        @unique
+  name           String
+  passwordHash   String        @map("password_hash")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  timeZone       String        @default("Europe/Kyiv") @map("time_zone")
+  locale         String        @default("uk")
+  digestEnabled  Boolean       @default(true) @map("digest_enabled")
+  nextDigestAt   DateTime?     @map("next_digest_at") @db.Timestamptz(6)
+  nextDigestZone String?       @map("next_digest_zone")
+  memberships    BoardMember[]
+  digests        DigestLog[]
 
   @@map("users")
 }
@@ -113,30 +119,30 @@ model Label {
 }
 
 model Card {
-  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  boardId     String         @map("board_id") @db.Uuid
-  columnId    String?        @map("column_id") @db.Uuid
-  title       String
-  description String         @default("")
-  position    String
-  assigneeId  String?        @map("assignee_id") @db.Uuid
-  priority    CardPriority   @default(MEDIUM)
-  deadline    DateTime?      @db.Timestamptz(6)
-  custom      Json           @default("{}")
-  version     Int            @default(1)
-  archivedAt  DateTime?      @map("archived_at") @db.Timestamptz(6)
-  labelIds    String[]       @default([]) @map("label_ids") @db.Uuid
-  importId    String?        @map("import_id") @db.Uuid
-  checklistTotal Int         @default(0) @map("checklist_total")
-  checklistDone  Int         @default(0) @map("checklist_done")
-  externalId  String?        @map("external_id")
-  createdBy   String?        @map("created_by") @db.Uuid
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
-  board       Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  column      Column?        @relation(fields: [columnId, boardId], references: [id, boardId])
-  labels      CardLabel[]
-  activity    CardActivity[]
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId        String         @map("board_id") @db.Uuid
+  columnId       String?        @map("column_id") @db.Uuid
+  title          String
+  description    String         @default("")
+  position       String
+  assigneeId     String?        @map("assignee_id") @db.Uuid
+  priority       CardPriority   @default(MEDIUM)
+  deadline       DateTime?      @db.Timestamptz(6)
+  custom         Json           @default("{}")
+  version        Int            @default(1)
+  archivedAt     DateTime?      @map("archived_at") @db.Timestamptz(6)
+  labelIds       String[]       @default([]) @map("label_ids") @db.Uuid
+  importId       String?        @map("import_id") @db.Uuid
+  checklistTotal Int            @default(0) @map("checklist_total")
+  checklistDone  Int            @default(0) @map("checklist_done")
+  externalId     String?        @map("external_id")
+  createdBy      String?        @map("created_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  board          Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column         Column?        @relation(fields: [columnId, boardId], references: [id, boardId])
+  labels         CardLabel[]
+  activity       CardActivity[]
 
   @@unique([columnId, position])
   @@unique([id, boardId])
@@ -330,23 +336,23 @@ model AutomationRule {
 }
 
 model AutomationRun {
-  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  ruleId      String?              @map("rule_id") @db.Uuid
-  boardId     String               @map("board_id") @db.Uuid
-  cardId      String?              @map("card_id") @db.Uuid
-  cardTitle   String?              @map("card_title")
-  ruleName    String               @map("rule_name")
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ruleId      String?             @map("rule_id") @db.Uuid
+  boardId     String              @map("board_id") @db.Uuid
+  cardId      String?             @map("card_id") @db.Uuid
+  cardTitle   String?             @map("card_title")
+  ruleName    String              @map("rule_name")
   rule        Json
-  triggerType String               @map("trigger_type")
-  eventKey    String               @map("event_key")
-  depth       Int                  @default(0)
-  status      AutomationRunStatus  @default(QUEUED)
-  attempts    Int                  @default(0)
+  triggerType String              @map("trigger_type")
+  eventKey    String              @map("event_key")
+  depth       Int                 @default(0)
+  status      AutomationRunStatus @default(QUEUED)
+  attempts    Int                 @default(0)
   error       String?
-  results     Json                 @default("[]")
-  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  startedAt   DateTime?            @map("started_at") @db.Timestamptz(6)
-  finishedAt  DateTime?            @map("finished_at") @db.Timestamptz(6)
+  results     Json                @default("[]")
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt   DateTime?           @map("started_at") @db.Timestamptz(6)
+  finishedAt  DateTime?           @map("finished_at") @db.Timestamptz(6)
 
   @@unique([ruleId, eventKey])
   @@index([boardId, createdAt(sort: Desc), id(sort: Desc)])
@@ -392,4 +398,29 @@ model ImportError {
 
   @@id([importId, id])
   @@map("import_errors")
+}
+
+enum DigestStatus {
+  SENT
+  EMPTY
+  SKIPPED
+  FAILED
+
+  @@map("digest_status")
+}
+
+model DigestLog {
+  userId    String       @map("user_id") @db.Uuid
+  localDate DateTime     @map("local_date") @db.Date
+  timeZone  String       @map("time_zone")
+  status    DigestStatus
+  dueToday  Int          @default(0) @map("due_today")
+  overdue   Int          @default(0)
+  mentions  Int          @default(0)
+  error     String?
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, localDate])
+  @@map("digest_log")
 }
