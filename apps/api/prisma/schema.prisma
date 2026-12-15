@@ -197,3 +197,27 @@ model ChecklistItem {
   @@unique([cardId, position])
   @@map("checklist_items")
 }
+
+model Comment {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardId      String    @map("card_id") @db.Uuid
+  boardId     String    @map("board_id") @db.Uuid
+  authorId    String?   @map("author_id") @db.Uuid
+  systemLabel String?   @map("system_label")
+  body        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt    DateTime? @map("edited_at") @db.Timestamptz(6)
+
+  @@index([cardId, createdAt, id])
+  @@map("comments")
+}
+
+model CommentMention {
+  commentId String @map("comment_id") @db.Uuid
+  userId    String @map("user_id") @db.Uuid
+  boardId   String @map("board_id") @db.Uuid
+
+  @@id([commentId, userId])
+  @@index([userId])
+  @@map("comment_mentions")
+}

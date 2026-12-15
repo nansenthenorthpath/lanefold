@@ -184,3 +184,11 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Order and concurrency.** Items use the same fractional keys as cards. Every change first locks the card row, so many parallel additions (the test sends 25 at once) get distinct positions and the item limit of 100 cannot be exceeded by a race.
 
 **History and live updates.** Adding, checking, unchecking, renaming and removing an item are recorded in the card history; a pure reorder is not. Each change publishes the refreshed card, so other members see the progress move without reloading.
+
+## 2026-12-15 — Comments: mentions as structured tokens, edit window on the server
+
+**Mentions.** A comment body stores a mention as `<@user-id>`, never as a name, so renaming a person or typing a look-alike name cannot create or break a mention. The composer lets the user pick from the board's members and converts the picked names to tokens on send. The server extracts the tokens, rejects any id that is not a member of the board (`MENTION_INVALID`) and stores one row per mentioned person; a database foreign key to the board's members also removes the row when the person leaves. Comments are always rendered as text, so markup in a comment is shown, not run.
+
+**Rules on the server.** Only the author can edit, and only for 15 minutes counted by the injectable clock (tests move time instead of waiting); the author can delete at any time and the owner can delete any comment. Viewers can read but not write. System comments (for automations) have no author and carry a label.
+
+**Also in this change.** Keyboard dragging on the board: Space picks up and drops, arrows move one column or one slot, and the drop uses the same position maths as the pointer. Closing the card panel returns focus to the tile that opened it.

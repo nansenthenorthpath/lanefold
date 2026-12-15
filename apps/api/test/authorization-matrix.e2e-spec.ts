@@ -15,6 +15,7 @@ interface Fixture {
   cardId: string;
   otherCardId: string;
   itemId: string;
+  commentId: string;
   fieldId: string;
   viewerId: string;
   candidateEmail: string;
@@ -27,6 +28,7 @@ interface Route {
   url: (fixture: Fixture) => string;
   body?: (fixture: Fixture) => Record<string, unknown>;
   success?: number;
+  authorOnly?: boolean;
 }
 
 const routes: Route[] = [
@@ -193,6 +195,30 @@ const routes: Route[] = [
     url: (f) => `/api/checklist-items/${f.itemId}`,
     success: 204,
   },
+  { method: 'get', path: '/api/cards/:id/comments', need: 'read', url: (f) => `/api/cards/${f.cardId}/comments` },
+  {
+    method: 'post',
+    path: '/api/cards/:id/comments',
+    need: 'write',
+    url: (f) => `/api/cards/${f.cardId}/comments`,
+    body: () => ({ body: 'A note' }),
+    success: 201,
+  },
+  {
+    method: 'patch',
+    path: '/api/comments/:id',
+    need: 'write',
+    url: (f) => `/api/comments/${f.commentId}`,
+    body: () => ({ body: 'Edited note' }),
+    authorOnly: true,
+  },
+  {
+    method: 'delete',
+    path: '/api/comments/:id',
+    need: 'write',
+    url: (f) => `/api/comments/${f.commentId}`,
+    success: 204,
+  },
   {
     method: 'get',
     path: '/api/boards/:boardId/cards/search',
@@ -207,6 +233,7 @@ const required: Record<Need, number> = { public: 0, authenticated: 1, read: 2, w
 function expected(route: Route, actor: Actor): 'success' | 401 | 403 {
   if (required[route.need] === 0) return 'success';
   if (actor === 'anonymous') return 401;
+  if (route.authorOnly && actor !== 'editor') return 403;
   return rank[actor] >= required[route.need] ? 'success' : 403;
 }
 
@@ -248,6 +275,9 @@ describe('authorization matrix', () => {
     const item = await ctx.prisma.checklistItem.create({
       data: { cardId: card.id, boardId: board.id, text: 'Step', position: 'M' },
     });
+    const comment = await ctx.prisma.comment.create({
+      data: { cardId: card.id, boardId: board.id, authorId: users.editor.id, body: 'Seed note' },
+    });
     const field = await ctx.prisma.customField.create({
       data: { boardId: board.id, key: 'severity', name: 'Severity', type: 'TEXT' },
     });
@@ -258,6 +288,7 @@ describe('authorization matrix', () => {
       cardId: card.id,
       otherCardId: other.id,
       itemId: item.id,
+      commentId: comment.id,
       fieldId: field.id,
       viewerId: users.viewer.id,
       candidateEmail: candidate.email,
@@ -298,6 +329,7 @@ describe('authorization matrix', () => {
         data.cardId,
         data.otherCardId,
         data.itemId,
+        data.commentId,
         data.fieldId,
       ];
       const swap = (replacement: string) => {
