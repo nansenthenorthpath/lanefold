@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { ListChecks, Lock } from 'lucide-react';
+import { ListChecks, Lock, Link2 } from 'lucide-react';
 import { memo } from 'react';
 import { useI18n } from '../i18n/i18n';
 import { Avatar } from '../ui/Avatar';
@@ -83,6 +83,13 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
             <ListChecks size={12} aria-hidden="true" />
             {card.checklistDone}/{card.checklistTotal}
             <span className="visually-hidden">{t('checklist.title')}</span>
+          </span>
+        )}
+        {card.blocks > 0 && (
+          <span className="ct__stat num" title={t('card.blocksCards', { count: card.blocks })}>
+            <Link2 size={12} aria-hidden="true" />
+            {card.blocks}
+            <span className="visually-hidden">{t('card.blocksCards', { count: card.blocks })}</span>
           </span>
         )}
         {card.openBlockers > 0 && (
