@@ -133,6 +133,27 @@ export class NotificationsService {
     });
   }
 
+  async notifySystem(
+    tx: Tx,
+    events: EventSink,
+    input: { userId: string; boardId: string; summary: Record<string, unknown> },
+  ): Promise<void> {
+    const now = this.clock.now();
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      INSERT INTO notifications (user_id, board_id, card_id, kind, actor_id, window_start, summary, created_at, updated_at)
+      VALUES (${input.userId}::uuid, ${input.boardId}::uuid, NULL, 'SYSTEM', NULL, ${windowStart(now)}, ${JSON.stringify(input.summary)}::jsonb, ${now}, ${now})
+      RETURNING id::text AS id`;
+    const id = rows[0]?.id;
+    if (!id) return;
+    const [row] = await this.rows(tx, { id, userId: input.userId });
+    events.emit({
+      type: 'notification.changed',
+      boardId: input.boardId,
+      userId: input.userId,
+      data: { notification: row ? present(row) : null, unreadCount: await this.unread(tx, input.userId) },
+    });
+  }
+
   async list(
     userId: string,
     limit: number,

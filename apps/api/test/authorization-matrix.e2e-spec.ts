@@ -17,6 +17,7 @@ interface Fixture {
   itemId: string;
   commentId: string;
   notificationId: string;
+  jobId: string;
   fieldId: string;
   viewerId: string;
   candidateEmail: string;
@@ -221,6 +222,30 @@ const routes: Route[] = [
     url: (f) => `/api/comments/${f.commentId}`,
     success: 204,
   },
+  {
+    method: 'post',
+    path: '/api/cards/:id/restore',
+    need: 'write',
+    url: (f) => `/api/cards/${f.cardId}/restore`,
+    success: 422,
+  },
+  {
+    method: 'post',
+    path: '/api/cards/:id/archive',
+    need: 'write',
+    url: (f) => `/api/cards/${f.cardId}/archive`,
+    success: 200,
+  },
+  {
+    method: 'post',
+    path: '/api/boards/:boardId/bulk',
+    need: 'write',
+    url: (f) => `/api/boards/${f.boardId}/bulk`,
+    body: (f) => ({ selection: { ids: [f.otherCardId] }, action: { type: 'priority', priority: 'LOW' } }),
+    success: 201,
+  },
+  { method: 'get', path: '/api/bulk-jobs/:id', need: 'read', url: (f) => `/api/bulk-jobs/${f.jobId}` },
+  { method: 'get', path: '/api/bulk-jobs/:id/skipped', need: 'read', url: (f) => `/api/bulk-jobs/${f.jobId}/skipped` },
   { method: 'get', path: '/api/notifications', need: 'authenticated', url: () => '/api/notifications' },
   {
     method: 'get',
@@ -313,6 +338,9 @@ describe('authorization matrix', () => {
         summary: {},
       },
     });
+    const job = await ctx.prisma.bulkJob.create({
+      data: { boardId: board.id, actorId: users.owner.id, action: { type: 'archive' }, status: 'COMPLETED' },
+    });
     const field = await ctx.prisma.customField.create({
       data: { boardId: board.id, key: 'severity', name: 'Severity', type: 'TEXT' },
     });
@@ -325,6 +353,7 @@ describe('authorization matrix', () => {
       itemId: item.id,
       commentId: comment.id,
       notificationId: notification.id,
+      jobId: job.id,
       fieldId: field.id,
       viewerId: users.viewer.id,
       candidateEmail: candidate.email,
@@ -367,6 +396,7 @@ describe('authorization matrix', () => {
         data.itemId,
         data.commentId,
         data.notificationId,
+        data.jobId,
         data.fieldId,
       ];
       const swap = (replacement: string) => {

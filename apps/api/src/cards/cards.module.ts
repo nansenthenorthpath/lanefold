@@ -10,5 +10,6 @@ import { CardsService } from './cards.service';
 @Module({
   controllers: [CardsController, ColumnCardsController, CustomFieldsController],
   providers: [CardsService, ColumnCardsService, CardMovesService, CustomFieldsService],
+  exports: [CardsService, CardMovesService],
 })
 export class CardsModule {}

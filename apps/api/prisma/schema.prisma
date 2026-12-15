@@ -168,12 +168,22 @@ model CustomField {
   @@map("custom_fields")
 }
 
+enum BulkStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+
+  @@map("bulk_status")
+}
+
 model CardActivity {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   cardId    String   @map("card_id") @db.Uuid
   boardId   String   @map("board_id") @db.Uuid
   actorId   String?  @map("actor_id") @db.Uuid
   kind      String
+  source    String?
   changes   Json     @default("{}")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   card      Card     @relation(fields: [cardId, boardId], references: [id, boardId], onDelete: Cascade)
@@ -247,4 +257,35 @@ model Notification {
 
   @@index([userId, updatedAt(sort: Desc), id(sort: Desc)])
   @@map("notifications")
+}
+
+model BulkJob {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId    String     @map("board_id") @db.Uuid
+  actorId    String?    @map("actor_id") @db.Uuid
+  action     Json
+  status     BulkStatus @default(QUEUED)
+  total      Int        @default(0)
+  processed  Int        @default(0)
+  changed    Int        @default(0)
+  skipped    Int        @default(0)
+  error      String?
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt  DateTime?  @map("started_at") @db.Timestamptz(6)
+  finishedAt DateTime?  @map("finished_at") @db.Timestamptz(6)
+
+  @@index([boardId, createdAt(sort: Desc)])
+  @@map("bulk_jobs")
+}
+
+model BulkJobItem {
+  jobId  String  @map("job_id") @db.Uuid
+  seq    Int
+  cardId String  @map("card_id") @db.Uuid
+  status String  @default("pending")
+  reason String?
+
+  @@id([jobId, seq])
+  @@index([jobId, status, seq])
+  @@map("bulk_job_items")
 }

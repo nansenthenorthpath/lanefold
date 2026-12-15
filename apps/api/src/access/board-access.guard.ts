@@ -49,6 +49,8 @@ export class BoardAccessGuard implements CanActivate {
         );
       case 'comment':
         return (await this.prisma.comment.findUnique({ where: { id }, select: { boardId: true } }))?.boardId ?? null;
+      case 'bulkJob':
+        return (await this.prisma.bulkJob.findUnique({ where: { id }, select: { boardId: true } }))?.boardId ?? null;
       case 'customField':
         return (
           (await this.prisma.customField.findUnique({ where: { id }, select: { boardId: true } }))?.boardId ?? null

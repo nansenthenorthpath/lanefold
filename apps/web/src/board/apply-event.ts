@@ -125,6 +125,25 @@ export function applyBoardEvent(client: QueryClient, event: BoardEvent, hooks: H
     case 'board.deleted':
       hooks.onRevoked();
       break;
+    case 'card.archived': {
+      const columnId = data.columnId as string | null;
+      const card = data.card as Card;
+      updateColumn(client, columnId, (cached) => removeCard(cached, data.cardId as string));
+      if (columnId) updateBoard(client, boardId, (board) => adjustCount(board, columnId, -1));
+      client.setQueryData(['card', card.id], card);
+      void client.invalidateQueries({ queryKey: ['search', boardId] });
+      void client.invalidateQueries({ queryKey: ['card-activity', card.id] });
+      break;
+    }
+    case 'card.restored': {
+      const card = data.card as Card;
+      updateColumn(client, card.columnId, (cached) => insertByPosition(cached, card));
+      if (card.columnId) updateBoard(client, boardId, (board) => adjustCount(board, card.columnId as string, 1));
+      client.setQueryData(['card', card.id], card);
+      void client.invalidateQueries({ queryKey: ['search', boardId] });
+      void client.invalidateQueries({ queryKey: ['card-activity', card.id] });
+      break;
+    }
     case 'comment.created':
     case 'comment.updated':
     case 'comment.deleted':

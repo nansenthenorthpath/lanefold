@@ -4,5 +4,8 @@ import { RealtimeBus } from './realtime-bus';
 import { RealtimeServer } from './realtime.server';
 
 @Global()
-@Module({ imports: [RedisModule], providers: [RealtimeBus, RealtimeServer], exports: [RealtimeBus] })
+@Module({ imports: [RedisModule], providers: [RealtimeBus], exports: [RealtimeBus] })
 export class RealtimeModule {}
+
+@Module({ providers: [RealtimeServer] })
+export class RealtimeServerModule {}

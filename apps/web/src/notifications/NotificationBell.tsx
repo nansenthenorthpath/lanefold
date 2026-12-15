@@ -40,6 +40,10 @@ export function NotificationBell() {
   }, [open]);
 
   const describe = (item: NotificationItem): string => {
+    if (item.kind === 'SYSTEM') {
+      const summary = item.summary as { changed?: number; skipped?: number };
+      return t('notifications.bulk', { changed: summary.changed ?? 0, skipped: summary.skipped ?? 0 });
+    }
     const who = item.actorName ?? t('history.someone');
     const card = item.cardTitle ?? '';
     if (item.kind === 'MENTION') return t('notifications.mention', { who, card });
@@ -53,6 +57,8 @@ export function NotificationBell() {
     if (!item.read) markRead.mutate(item.id);
     setOpen(false);
     if (item.cardId) navigate(`/boards/${item.boardId}?card=${item.cardId}`);
+    else if (item.kind === 'SYSTEM')
+      navigate(`/boards/${item.boardId}?bulk=${(item.summary as { jobId?: string }).jobId ?? ''}`);
   };
 
   return (
