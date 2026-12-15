@@ -37,6 +37,13 @@ describe('digest schedule', () => {
     expect(iso(nextDigestAt(new Date('2026-04-05T00:00:00Z'), 'Australia/Sydney'))).toBe('2026-04-05T23:00:00.000Z');
   });
 
+  it('keeps 09:00 local in zones with a half-hour offset on both change days', () => {
+    expect(iso(nextDigestAt(new Date('2026-03-07T20:00:00Z'), 'America/St_Johns'))).toBe('2026-03-08T11:30:00.000Z');
+    expect(iso(nextDigestAt(new Date('2026-10-31T20:00:00Z'), 'America/St_Johns'))).toBe('2026-11-01T12:30:00.000Z');
+    expect(iso(nextDigestAt(new Date('2026-04-04T12:00:00Z'), 'Australia/Adelaide'))).toBe('2026-04-04T23:30:00.000Z');
+    expect(iso(nextDigestAt(new Date('2026-06-10T00:00:00Z'), 'Asia/Kolkata'))).toBe('2026-06-10T03:30:00.000Z');
+  });
+
   it('measures a local day of 23 or 25 hours on change days', () => {
     const spring = localDay(new Date('2026-03-29T06:00:00Z'), 'Europe/Kyiv');
     expect(spring.date).toBe('2026-03-29');
