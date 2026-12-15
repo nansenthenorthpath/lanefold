@@ -15,11 +15,13 @@ const envSchema = z.object({
   RATE_LIMIT_ENABLED: z.enum(['true', 'false']).default('true'),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(600),
   LOGIN_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  REGISTER_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(5),
+  MAIL_PREVIEW: z.enum(['true', 'false']).default('false'),
   BODY_LIMIT: z.string().default('256kb'),
   LOG_REQUESTS: z.enum(['true', 'false']).default('true'),
+  DEMO_MODE: z.enum(['true', 'false']).default('false'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:8080'),
 });
-  DEMO_MODE: z.enum(['true', 'false']).default('false'),
 
 export type Env = z.infer<typeof envSchema> & { corsOrigins: string[] };
 

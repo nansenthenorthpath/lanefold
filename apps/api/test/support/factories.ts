@@ -9,7 +9,7 @@ const next = () => `${Date.now().toString(36)}${(counter++).toString(36)}`;
 
 export async function createUser(prisma: PrismaService, name = 'Test User') {
   return prisma.user.create({
-    data: { email: `u-${next()}@lanefold.test`, name, passwordHash: await hash(PASSWORD) },
+    data: { email: `u-${next()}@lanefold.test`, name, passwordHash: await hash(PASSWORD), emailVerifiedAt: new Date() },
   });
 }
 

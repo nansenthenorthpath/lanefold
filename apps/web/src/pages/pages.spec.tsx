@@ -98,8 +98,41 @@ describe('boards page', () => {
   it('shows an empty state with a way to create a board', async () => {
     calls.get.mockResolvedValue([]);
     renderPage(<BoardsPage />);
-    expect(await screen.findByText('Create your first board to start planning work in lanes.')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'New board' }).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('heading', { name: 'Create your first board' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Board name')).toHaveValue('My first board');
+    expect(screen.getByRole('radio', { name: /Kanban/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Create board' })).toBeInTheDocument();
+  });
+
+  it('creates the first board from the chosen template', async () => {
+    calls.get.mockResolvedValue([]);
+    calls.post.mockResolvedValue({ id: 'b9', name: 'Bugs' });
+    renderPage(<BoardsPage />);
+    await userEvent.click(await screen.findByRole('radio', { name: /Bug triage/ }));
+    await userEvent.clear(screen.getByLabelText('Board name'));
+    await userEvent.type(screen.getByLabelText('Board name'), 'Bugs');
+    await userEvent.click(screen.getByRole('button', { name: 'Create board' }));
+    await waitFor(() => expect(calls.post).toHaveBeenCalledTimes(1));
+    const [path, init] = calls.post.mock.calls[0] as [string, { body: { name: string; columns: { name: string }[] } }];
+    expect(path).toBe('/api/boards');
+    expect(init.body.name).toBe('Bugs');
+    expect(init.body.columns.map((column) => column.name)).toEqual([
+      'New',
+      'Investigating',
+      'Fixing',
+      'Verify',
+      'Closed',
+    ]);
+  });
+
+  it('sends no columns for the blank template so the server defaults apply', async () => {
+    calls.get.mockResolvedValue([]);
+    calls.post.mockResolvedValue({ id: 'b9', name: 'Empty' });
+    renderPage(<BoardsPage />);
+    await userEvent.click(await screen.findByRole('radio', { name: /Blank/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create board' }));
+    await waitFor(() => expect(calls.post).toHaveBeenCalledTimes(1));
+    expect((calls.post.mock.calls[0] as [string, { body: { columns?: unknown } }])[1].body.columns).toBeUndefined();
   });
 
   it('shows an error state and retries', async () => {
@@ -125,7 +158,7 @@ describe('boards page', () => {
   });
 
   it('validates the name of a new board', async () => {
-    calls.get.mockResolvedValue([]);
+    calls.get.mockResolvedValue([summary()]);
     renderPage(<BoardsPage />);
     await userEvent.click((await screen.findAllByRole('button', { name: 'New board' }))[0] as HTMLElement);
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));

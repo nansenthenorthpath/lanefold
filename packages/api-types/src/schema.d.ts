@@ -20,6 +20,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthController_ready"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuthController_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_resendVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -324,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DemoController_show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards/{id}/checklist": {
         parameters: {
             query?: never;
@@ -398,22 +494,6 @@ export interface paths {
         get: operations["CommentsController_list"];
         put?: never;
         post: operations["CommentsController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/demo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["DemoController_show"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -764,6 +844,58 @@ export interface components {
             /** @example ok */
             status: string;
         };
+        ReadinessDto: {
+            /** @example ok */
+            status: string;
+            /** @example up */
+            database: string;
+            /** @example up */
+            redis: string;
+        };
+        AuthConfigDto: {
+            /** @description True when verification codes are returned to the client for demo and review */
+            mailPreview: boolean;
+        };
+        RegisterDto: {
+            /** @example nadia.kovalenko@example.com */
+            email: string;
+            /** @example Nadia Kovalenko */
+            name: string;
+            /** @description At least 10 characters with a lower case letter, an upper case letter and a digit */
+            password: string;
+            /** @example Europe/Kyiv */
+            timeZone?: string;
+            /** @enum {string} */
+            locale?: "uk" | "en";
+        };
+        VerificationRequestedDto: {
+            /** @enum {string} */
+            status: "verification_sent";
+            /** @example 60 */
+            cooldownSeconds: number;
+            /**
+             * @description The code itself. Present only when MAIL_PREVIEW is on, for demo and review setups
+             * @example 042517
+             */
+            previewCode?: string;
+        };
+        VerifyEmailDto: {
+            /** @example nadia.kovalenko@example.com */
+            email: string;
+            /**
+             * @description The six digit code from the e-mail
+             * @example 042517
+             */
+            code: string;
+        };
+        VerifyEmailResponseDto: {
+            /** @enum {string} */
+            status: "verified";
+        };
+        ResendVerificationDto: {
+            /** @example nadia.kovalenko@example.com */
+            email: string;
+        };
         LoginDto: {
             /** @example olena.shevchenko@lanefold.test */
             email: string;
@@ -1067,6 +1199,17 @@ export interface components {
              */
             blockedId: string;
         };
+        DemoAccountDto: {
+            email: string;
+            name: string;
+            /** @enum {string} */
+            role: "OWNER" | "VIEWER";
+        };
+        DemoDto: {
+            enabled: boolean;
+            password: string | null;
+            accounts: components["schemas"]["DemoAccountDto"][];
+        };
         ChecklistItemDto: {
             /** Format: uuid */
             id: string;
@@ -1199,17 +1342,6 @@ export interface components {
             status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
             action: {
                 [key: string]: unknown;
-        DemoAccountDto: {
-            email: string;
-            name: string;
-            /** @enum {string} */
-            role: "OWNER" | "VIEWER";
-        };
-        DemoDto: {
-            enabled: boolean;
-            password: string | null;
-            accounts: components["schemas"]["DemoAccountDto"][];
-        };
             };
             total: number;
             processed: number;
@@ -1371,6 +1503,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthDto"];
+                };
+            };
+        };
+    };
+    HealthController_ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessDto"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessDto"];
+                };
+            };
+        };
+    };
+    AuthController_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfigDto"];
+                };
+            };
+        };
+    };
+    AuthController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequestedDto"];
+                };
+            };
+        };
+    };
+    AuthController_verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_resendVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequestedDto"];
                 };
             };
         };
@@ -2180,6 +2427,25 @@ export interface operations {
             };
         };
     };
+    DemoController_show: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDto"];
+                };
+            };
+        };
+    };
     ChecklistController_list: {
         parameters: {
             query?: never;
@@ -2427,25 +2693,6 @@ export interface operations {
             /** @description The user has no access to this board or the role is too low */
             403: {
                 headers: {
-    DemoController_show: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DemoDto"];
-                };
-            };
-        };
-    };
                     [name: string]: unknown;
                 };
                 content?: never;

@@ -579,6 +579,23 @@ describe('authorization matrix', () => {
     await api().get('/api/docs-json').expect(200);
   });
 
+  it('serves registration, verification and resend without a token, and exposes no account data', async () => {
+    const email = `matrix-${Date.now().toString(36)}@lanefold.test`;
+    const created = await api()
+      .post('/api/auth/register')
+      .send({ email, name: 'Matrix Visitor', password: 'Correct-Horse-7' })
+      .expect(202);
+    expect(Object.keys(created.body).sort()).toEqual(['cooldownSeconds', 'status']);
+    await api().get('/api/auth/config').expect(200);
+    await api().post('/api/auth/resend-verification').send({ email }).expect(202);
+    await api().post('/api/auth/verify-email').send({ email, code: '000000' }).expect(400);
+    const garbage = await api()
+      .post('/api/auth/verify-email')
+      .set('Authorization', 'Bearer not-a-token')
+      .send({ email, code: '000000' });
+    expect(garbage.status).toBe(400);
+  });
+
   it('covers every route the application registers', () => {
     const instance = http.getHttpAdapter().getInstance() as {
       router?: { stack: unknown[] };
@@ -594,6 +611,10 @@ describe('authorization matrix', () => {
     const covered = new Set([
       ...routes.map((route) => `${route.method} ${route.path}`),
       'post /api/auth/login',
+      'get /api/auth/config',
+      'post /api/auth/register',
+      'post /api/auth/verify-email',
+      'post /api/auth/resend-verification',
       'post /api/boards/:boardId/imports',
       'post /api/imports/:id/start',
       ...documentation.map((suffix) => `get /api/docs${suffix}`),

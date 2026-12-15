@@ -11,3 +11,7 @@ The full documentation (run instructions, test logins, schema, design notes and 
 ## License
 
 MIT
+
+## Security notes
+
+- **`MAIL_PREVIEW` is a demo and review setting.** `docker-compose.yml` and `.env.example` turn it on so that registration works without a mail server: the e-mail verification code is returned by the API and shown on the verification screen in a card headed "TESTING ONLY EMAIL CODE". With it on, anyone who knows an address can confirm it. **Set `MAIL_PREVIEW=false` for any real deployment.** The API logs a warning at startup while it is on, and never returns a code while it is off.
