@@ -176,3 +176,11 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Counts on the card.** `openBlockers` and `blocks` are computed for the cards of each response in one query by card id instead of being stored, so they can never drift from the links or the columns. When a card enters or leaves a completing column the cards it blocks get a `dependencies.changed` event and refetch.
 
 **Search.** The blocked filter is a facet with yes and no counts. The blocked check is only evaluated when the board has at least one link, so boards without dependencies pay nothing for it.
+
+## 2026-12-15 — Checklist: counters in the card row, order under the card lock
+
+**Counters.** `checklist_total` and `checklist_done` live on the card and are maintained by a trigger on the items, so the board shows "3 / 7" and the search can find unfinished lists (`done < total`, with a small partial index) without joining or counting.
+
+**Order and concurrency.** Items use the same fractional keys as cards. Every change first locks the card row, so many parallel additions (the test sends 25 at once) get distinct positions and the item limit of 100 cannot be exceeded by a race.
+
+**History and live updates.** Adding, checking, unchecking, renaming and removing an item are recorded in the card history; a pure reorder is not. Each change publishes the refreshed card, so other members see the progress move without reloading.
