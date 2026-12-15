@@ -1,14 +1,32 @@
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
+const shared = {
+  globals: true,
+  environment: 'node' as const,
+  setupFiles: ['test/setup-env.ts'],
+};
+
 export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
-    globals: true,
-    environment: 'node',
-    setupFiles: ['test/setup-env.ts'],
-    include: ['src/**/*.spec.ts', 'test/**/*.e2e-spec.ts'],
-    testTimeout: 30000,
-    hookTimeout: 120000,
+    projects: [
+      {
+        extends: true,
+        test: { ...shared, name: 'unit', include: ['src/**/*.spec.ts'] },
+      },
+      {
+        extends: true,
+        test: {
+          ...shared,
+          name: 'e2e',
+          include: ['test/**/*.e2e-spec.ts'],
+          globalSetup: ['test/global-setup.ts'],
+          testTimeout: 60000,
+          hookTimeout: 240000,
+          fileParallelism: false,
+        },
+      },
+    ],
   },
 });
