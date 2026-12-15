@@ -1,6 +1,7 @@
 import { Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
+import { FirstBoard } from '../components/FirstBoard';
 import { NewBoardDialog } from '../components/NewBoardDialog';
 import { Skeleton } from '../components/Skeleton';
 import { ErrorState } from '../components/StateViews';
@@ -30,30 +31,35 @@ export function BoardsPage() {
     return [...list].sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)));
   }, [boards.data, filter, pinned]);
 
+  const isFirstRun = boards.isSuccess && boards.data.length === 0;
+
   return (
     <div className="screen">
       <h1 className="visually-hidden">{t('nav.boards')}</h1>
-      <div className="screen__bar">
-        <div className="filter-field">
-          <Search size={15} aria-hidden="true" />
-          <input
-            type="search"
-            className="filter-field__input"
-            placeholder={t('boards.filter')}
-            aria-label={t('boards.filter')}
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          />
+      {!isFirstRun && (
+        <div className="screen__bar">
+          <div className="filter-field">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              className="filter-field__input"
+              placeholder={t('boards.filter')}
+              aria-label={t('boards.filter')}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          </div>
+          <span className="screen__stat num">
+            {boards.isSuccess ? t('boards.count', { count: boards.data.length }) : ''}
+          </span>
         </div>
-        <span className="screen__stat num">
-          {boards.isSuccess ? t('boards.count', { count: boards.data.length }) : ''}
-        </span>
-      </div>
+      )}
       <div className="screen__body">
         {boards.isError && (
           <ErrorState title={t('boards.error.title')} error={boards.error} onRetry={() => void boards.refetch()} />
         )}
-        {!boards.isError && (
+        {isFirstRun && <FirstBoard />}
+        {!boards.isError && !isFirstRun && (
           <div
             className="bgrid"
             role={boards.isPending ? 'status' : undefined}
@@ -124,7 +130,6 @@ export function BoardsPage() {
         {boards.isSuccess && boards.data.length > 0 && shown.length === 0 && (
           <p className="empty__body">{t('boards.noMatch', { query: filter })}</p>
         )}
-        {boards.isSuccess && boards.data.length === 0 && <p className="empty__body">{t('boards.empty.body')}</p>}
       </div>
       <NewBoardDialog open={creating} onClose={() => setCreating(false)} />
     </div>
