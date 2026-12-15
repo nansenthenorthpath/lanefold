@@ -15,6 +15,7 @@ import { LifecycleModule } from './lifecycle/lifecycle.module';
 import { AutomationCoreModule, AutomationModule, AutomationWorkerModule } from './automation/automation.module';
 import { BulkModule, BulkWorkerModule } from './bulk/bulk.module';
 import { DigestModule, DigestWorkerModule } from './digest/digest.module';
+import { MyWorkModule } from './my-work/my-work.module';
 import { ImportsModule, ImportsWorkerModule } from './imports/imports.module';
 import { MailModule } from './mail/mail.module';
 import { QueueModule } from './queue/queue.module';
@@ -45,6 +46,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AutomationCoreModule,
     AutomationModule,
     ImportsModule,
+    MyWorkModule,
     DigestModule,
     ...(process.env.EMBEDDED_WORKER === 'true'
       ? [BulkWorkerModule, AutomationWorkerModule, ImportsWorkerModule, DigestWorkerModule]
