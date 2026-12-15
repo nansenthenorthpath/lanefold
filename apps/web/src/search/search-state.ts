@@ -6,6 +6,7 @@ export interface SearchState {
   priority: string[];
   label: string[];
   blocked: string[];
+  checklistOpen: boolean;
   deadlineFrom: string;
   deadlineTo: string;
   cf: Record<string, string>;
@@ -19,6 +20,7 @@ export const EMPTY_STATE: SearchState = {
   priority: [],
   label: [],
   blocked: [],
+  checklistOpen: false,
   deadlineFrom: '',
   deadlineTo: '',
   cf: {},
@@ -37,6 +39,7 @@ export function parseState(params: URLSearchParams): SearchState {
     priority: split(params.get('priority')),
     label: split(params.get('label')),
     blocked: split(params.get('blocked')),
+    checklistOpen: params.get('checklist') === 'open',
     deadlineFrom: params.get('deadlineFrom') ?? '',
     deadlineTo: params.get('deadlineTo') ?? '',
     cf,
@@ -51,6 +54,7 @@ export function toParams(state: SearchState): URLSearchParams {
   for (const group of ['assignee', 'priority', 'label', 'blocked'] as const) {
     if (state[group].length > 0) params.set(group, state[group].join(','));
   }
+  if (state.checklistOpen) params.set('checklist', 'open');
   if (state.deadlineFrom) params.set('deadlineFrom', state.deadlineFrom);
   if (state.deadlineTo) params.set('deadlineTo', state.deadlineTo);
   for (const [key, value] of Object.entries(state.cf).sort(([a], [b]) => a.localeCompare(b)))
@@ -72,6 +76,7 @@ export function isFiltering(state: SearchState): boolean {
     state.priority.length > 0 ||
     state.label.length > 0 ||
     state.blocked.length > 0 ||
+    state.checklistOpen ||
     state.deadlineFrom !== '' ||
     state.deadlineTo !== '' ||
     Object.keys(state.cf).length > 0 ||
@@ -85,6 +90,7 @@ export function activeCount(state: SearchState): number {
     (state.priority.length > 0 ? 1 : 0) +
     (state.label.length > 0 ? 1 : 0) +
     (state.blocked.length > 0 ? 1 : 0) +
+    (state.checklistOpen ? 1 : 0) +
     (state.deadlineFrom || state.deadlineTo ? 1 : 0) +
     Object.keys(state.cf).length +
     (state.archived ? 1 : 0)

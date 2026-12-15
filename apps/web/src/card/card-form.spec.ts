@@ -1,4 +1,5 @@
 import type { BoardDetail, Card } from '../board/board-cache';
+import { makeCard } from '../test/factories';
 import { conflictingFields, diffToPatch, fromLocalInput, isEmptyPatch, toFormValues, toLocalInput } from './card-form';
 
 const board: BoardDetail = {
@@ -14,25 +15,17 @@ const board: BoardDetail = {
   ],
 };
 
-const card: Card = {
+const card: Card = makeCard({
   id: 'c',
   boardId: 'b',
   columnId: 'col',
-  title: 'Title',
   description: 'Body',
-  position: 'a1',
   assigneeId: 'u1',
-  priority: 'MEDIUM',
   deadline: '2026-12-31T10:00:00.000Z',
   labelIds: ['l2', 'l1'],
   custom: { points: 5 },
   version: 3,
-  archivedAt: null,
-  createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z',
-  openBlockers: 0,
-  blocks: 0,
-};
+});
 
 describe('card form', () => {
   it('turns a card into form text and back into nothing changed', () => {

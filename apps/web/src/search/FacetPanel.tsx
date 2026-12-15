@@ -165,6 +165,14 @@ export function FacetPanel({ board, state, facets, onChange }: Props) {
       <label className="check">
         <input
           type="checkbox"
+          checked={state.checklistOpen}
+          onChange={(event) => onChange({ ...state, checklistOpen: event.target.checked })}
+        />
+        <span>{t('search.checklistOpen')}</span>
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
           checked={state.archived}
           onChange={(event) => onChange({ ...state, archived: event.target.checked })}
         />

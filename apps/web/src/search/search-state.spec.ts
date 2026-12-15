@@ -20,6 +20,7 @@ describe('search state in the address', () => {
       priority: ['HIGH', 'URGENT'],
       label: ['l1'],
       blocked: ['yes'],
+      checklistOpen: true,
       deadlineFrom: '2026-12-01',
       deadlineTo: '2026-12-31',
       cf: { team: 'Platform,Growth', 'points.min': '3' },

@@ -1131,3 +1131,73 @@ mark {
 .picker__option:focus-visible {
   background: var(--accent-soft);
 }
+
+.tile__dep--done {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.checklist__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.checklist__progress progress {
+  flex: 1;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.checklist__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.checklist__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+}
+.checklist__item:hover {
+  background: var(--surface-sunken);
+}
+.checklist__grip {
+  cursor: grab;
+  touch-action: none;
+}
+.checklist__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.checklist__text--done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.checklist__edit {
+  flex: 1;
+  display: flex;
+  gap: var(--space-2);
+}
+.checklist__edit .input {
+  flex: 1;
+  min-height: 34px;
+}
+.checklist__add {
+  display: flex;
+  gap: var(--space-2);
+}
+.checklist__add .input {
+  flex: 1;
+}

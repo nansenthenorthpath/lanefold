@@ -1,3 +1,4 @@
+import { makeCard } from '../test/factories';
 import type { BoardDetail } from './board-cache';
 import {
   adjustCount,
@@ -14,25 +15,7 @@ import {
   type ColumnCards,
 } from './board-cache';
 
-const card = (id: string, position: string): Card => ({
-  id,
-  boardId: 'b',
-  columnId: 'c',
-  title: id,
-  description: '',
-  position,
-  assigneeId: null,
-  priority: 'MEDIUM',
-  deadline: null,
-  labelIds: [],
-  custom: {},
-  version: 1,
-  archivedAt: null,
-  createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z',
-  openBlockers: 0,
-  blocks: 0,
-});
+const card = (id: string, position: string): Card => makeCard({ id, title: id, position });
 
 const data = (pages: Card[][], more = false): ColumnCards => ({
   pages: pages.map((items, index) => ({ items, nextCursor: more && index === pages.length - 1 ? 'next' : null })),
