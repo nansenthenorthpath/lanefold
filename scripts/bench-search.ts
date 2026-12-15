@@ -93,6 +93,47 @@ async function main(): Promise<void> {
         '\n',
     );
   }
+
+  const columns = (await json(`/api/boards/${big}`, { headers })) as { columns: { id: string }[] };
+  const firstColumn = columns.columns[0]?.id ?? '';
+  const page = (await json(`/api/columns/${firstColumn}/cards?limit=2`, { headers })) as { items: { id: string }[] };
+  const [first, second] = page.items;
+  let toggle = false;
+  const others: { name: string; run: () => Promise<unknown> }[] = [
+    { name: 'board load (columns, labels, members)', run: () => json(`/api/boards/${big}`, { headers }) },
+    { name: 'column page (50 cards)', run: () => json(`/api/columns/${firstColumn}/cards?limit=50`, { headers }) },
+  ];
+  if (first && second) {
+    others.push({
+      name: 'move a card inside its column',
+      run: () => {
+        toggle = !toggle;
+        return json(`/api/cards/${first.id}/move`, {
+          method: 'POST',
+          headers: { ...headers, 'content-type': 'application/json' },
+          body: JSON.stringify({ columnId: firstColumn, afterId: toggle ? second.id : null }),
+        });
+      },
+    });
+  }
+  for (const other of others) {
+    const times: number[] = [];
+    for (let index = 0; index < requests + warmup; index += 1) {
+      const started = performance.now();
+      await other.run();
+      if (index >= warmup) times.push(performance.now() - started);
+    }
+    times.sort((a, b) => a - b);
+    const p95 = percentile(times, 95);
+    worst = Math.max(worst, p95);
+    process.stdout.write(
+      other.name.padEnd(42) +
+        percentile(times, 50).toFixed(1).padStart(9) +
+        p95.toFixed(1).padStart(9) +
+        (times.at(-1) ?? 0).toFixed(1).padStart(9) +
+        '\n',
+    );
+  }
   process.stdout.write(`\nworst p95: ${worst.toFixed(1)} ms (budget 150 ms)\n`);
   process.exitCode = worst <= 150 ? 0 : 1;
 }
