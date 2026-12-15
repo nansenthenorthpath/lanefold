@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from './auth/public.decorator';
 import { ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
 
 class HealthDto {
@@ -9,6 +10,7 @@ class HealthDto {
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
+  @Public()
   @Get('live')
   @ApiOkResponse({ type: HealthDto })
   live(): HealthDto {
