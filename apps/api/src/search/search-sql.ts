@@ -76,6 +76,7 @@ export function conditions(boardId: string, filters: SearchFilters, asOf: string
   ];
   if (!filters.includeArchived) base.push(Prisma.sql`c.archived_at IS NULL`);
   base.push(...tokenMatches(filters.tokens, queries));
+  if (filters.checklistOpen) base.push(Prisma.sql`c.checklist_done < c.checklist_total`);
   if (filters.deadlineFrom) base.push(Prisma.sql`c.deadline >= ${filters.deadlineFrom}::timestamptz`);
   if (filters.deadlineTo) {
     const end = /^\d{4}-\d{2}-\d{2}$/.test(filters.deadlineTo)
