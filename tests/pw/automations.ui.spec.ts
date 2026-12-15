@@ -60,7 +60,8 @@ test('builds a rule in the interface, runs it in the background and shows it in 
       .toBe('LOW');
 
     await page.getByRole('tab', { name: 'Rules' }).click();
-    await page.getByRole('checkbox', { name: 'Enabled' }).uncheck();
+    await page.getByRole('checkbox', { name: 'Enabled' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Disabled' })).not.toBeChecked();
     await expect(page.getByText('Disabled')).toBeVisible();
   } finally {
     await fixture.cleanup();

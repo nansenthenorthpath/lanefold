@@ -231,7 +231,7 @@ test.describe('roles and creation', () => {
       const column = page.getByRole('region', { name: 'Inbox' });
       await column.getByRole('button', { name: 'Add card' }).click();
       await column.getByLabel('Card title').fill('Written by hand');
-      await column.getByRole('button', { name: 'Add', exact: true }).click();
+      await column.getByLabel('Card title').press('Enter');
       await expect(column.locator('article', { hasText: 'Written by hand' })).toBeVisible();
     } finally {
       await fixture.cleanup();

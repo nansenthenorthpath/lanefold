@@ -42,7 +42,7 @@ test('adds, checks, renames, reorders and deletes checklist items and shows prog
     await expect(panel.getByRole('checkbox', { name: 'Mark Announce as done' })).toBeChecked();
 
     const tile = page.locator('article', { hasText: 'Release checklist' });
-    await expect(tile.getByText('2 / 3')).toBeVisible();
+    await expect(tile.getByText('2/3')).toBeVisible();
     await page.screenshot({ path: `test-results/checklist-${test.info().project.name}.png` });
 
     await panel.getByRole('button', { name: 'Edit item: Tag the build' }).click();
@@ -51,7 +51,7 @@ test('adds, checks, renames, reorders and deletes checklist items and shows prog
     await expect(panel.getByText('Tag and sign the build')).toBeVisible();
 
     await panel.getByRole('button', { name: 'Delete item Announce' }).click();
-    await expect(tile.getByText('1 / 2')).toBeVisible();
+    await expect(tile.getByText('1/2')).toBeVisible();
 
     await expect
       .poll(async () =>
@@ -149,12 +149,12 @@ test('updates the progress for another member without a reload', async ({ page, 
         data: { text: 'step' },
       })
     ).json();
-    await expect(page.locator('article', { hasText: 'Watched' }).getByText('0 / 1')).toBeVisible();
+    await expect(page.locator('article', { hasText: 'Watched' }).getByText('0/1')).toBeVisible();
     await request.patch(`/api/checklist-items/${item.id}`, {
       headers: { ...fixture.headers, 'X-Client-Id': 'someone' },
       data: { done: true },
     });
-    await expect(page.locator('article', { hasText: 'Watched' }).getByText('1 / 1')).toBeVisible();
+    await expect(page.locator('article', { hasText: 'Watched' }).getByText('1/1')).toBeVisible();
   } finally {
     await fixture.cleanup();
   }
