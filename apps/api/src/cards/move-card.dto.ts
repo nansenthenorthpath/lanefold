@@ -8,6 +8,7 @@ export class MoveCardDto {
 
   @ApiPropertyOptional({
     format: 'uuid',
+    type: String,
     nullable: true,
     description: 'Place the card after this card; null puts it first; omitted puts it last',
   })

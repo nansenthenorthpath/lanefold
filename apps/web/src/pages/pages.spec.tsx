@@ -131,7 +131,10 @@ describe('board page', () => {
   });
 
   it('shows columns with their WIP usage', async () => {
-    calls.get.mockResolvedValue({
+    calls.get.mockImplementation((path: string) =>
+      Promise.resolve(path.includes('/cards') ? { items: [], nextCursor: null } : board),
+    );
+    const board = {
       id: 'abc',
       name: 'Roadmap',
       role: 'OWNER',
@@ -142,7 +145,7 @@ describe('board page', () => {
       members: [],
       labels: [],
       customFields: [],
-    });
+    };
     renderBoard();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Roadmap' })).toBeInTheDocument());
     expect(screen.getByText('4 / 5')).toBeInTheDocument();

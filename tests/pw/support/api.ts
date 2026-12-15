@@ -1,0 +1,96 @@
+import type { APIRequestContext, Page } from '@playwright/test';
+
+export const PASSWORD = 'Password123!';
+export const OWNER = 'olena.shevchenko@example.com';
+export const VIEWER = 'sofia.moroz@example.com';
+
+export async function token(request: APIRequestContext, email: string): Promise<string> {
+  const response = await request.post('/api/auth/login', { data: { email, password: PASSWORD } });
+  return ((await response.json()) as { accessToken: string }).accessToken;
+}
+
+export interface Fixture {
+  boardId: string;
+  columns: { id: string; name: string }[];
+  headers: { Authorization: string };
+  cleanup: () => Promise<void>;
+}
+
+export async function createFixture(
+  request: APIRequestContext,
+  columns: { name: string; wipLimit?: number }[],
+  options: { viewer?: boolean } = {},
+): Promise<Fixture> {
+  const headers = { Authorization: `Bearer ${await token(request, OWNER)}` };
+  const board = (await (await request.post('/api/boards', { headers, data: { name: `PW ${Date.now()}` } })).json()) as {
+    id: string;
+  };
+  const detail = (await (await request.get(`/api/boards/${board.id}`, { headers })).json()) as {
+    columns: { id: string }[];
+  };
+  for (const column of detail.columns) await request.delete(`/api/columns/${column.id}`, { headers });
+  const created: { id: string; name: string }[] = [];
+  for (const column of columns) {
+    const response = await request.post(`/api/boards/${board.id}/columns`, { headers, data: column });
+    created.push((await response.json()) as { id: string; name: string });
+  }
+  if (options.viewer) {
+    await request.post(`/api/boards/${board.id}/members`, { headers, data: { email: VIEWER, role: 'VIEWER' } });
+  }
+  return {
+    boardId: board.id,
+    columns: created,
+    headers,
+    cleanup: async () => {
+      await request.delete(`/api/boards/${board.id}`, { headers });
+    },
+  };
+}
+
+export async function addCards(
+  request: APIRequestContext,
+  fixture: Fixture,
+  columnId: string,
+  titles: string[],
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (const title of titles) {
+    const response = await request.post(`/api/boards/${fixture.boardId}/cards`, {
+      headers: fixture.headers,
+      data: { title, columnId },
+    });
+    ids.push(((await response.json()) as { id: string }).id);
+  }
+  return ids;
+}
+
+export async function signInAs(page: Page, email: string): Promise<void> {
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Boards' }).waitFor();
+}
+
+export async function openBoard(page: Page, boardId: string): Promise<void> {
+  await page.evaluate((id) => {
+    window.history.pushState({}, '', `/boards/${id}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, boardId);
+}
+
+export async function dragTo(
+  page: Page,
+  from: import('@playwright/test').Locator,
+  to: { x: number; y: number },
+): Promise<void> {
+  const box = await from.boundingBox();
+  if (!box) throw new Error('Nothing to drag');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.move(box.x + box.width / 2 + 12, box.y + box.height / 2 + 12, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+}

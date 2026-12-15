@@ -79,6 +79,44 @@ describe('keyBetween', () => {
   });
 });
 
+describe('appending', () => {
+  it('keeps keys short after thousands of appends at the end', () => {
+    const keys: string[] = [];
+    let last: string | null = null;
+    for (let step = 0; step < 5000; step += 1) {
+      last = keyBetween(last, null);
+      keys.push(last);
+    }
+    expect(isStrictlyIncreasing(keys)).toBe(true);
+    expect(Math.max(...keys.map((key) => key.length))).toBeLessThanOrEqual(5);
+    expect(keys.some((key) => key.endsWith('0'))).toBe(false);
+  });
+
+  it('can always insert between two appended neighbours', () => {
+    let last: string | null = null;
+    const keys: string[] = [];
+    for (let step = 0; step < 300; step += 1) {
+      last = keyBetween(last, null);
+      keys.push(last);
+    }
+    for (let index = 1; index < keys.length; index += 1) {
+      const middle = keyBetween(keys[index - 1] ?? null, keys[index] ?? null);
+      expect((keys[index - 1] ?? '') < middle && middle < (keys[index] ?? '')).toBe(true);
+    }
+  });
+
+  it('continues after keys made by splitting and by spreading', () => {
+    for (const start of ['I', 'zV', 'a1V', '9', spreadFirst(), spreadLast()]) {
+      const next = keyBetween(start, null);
+      expect(next > start, start).toBe(true);
+      expect(next.length, start).toBeLessThanOrEqual(start.length + 1);
+    }
+  });
+});
+
+const spreadFirst = () => spreadKeys(10000)[0] ?? '';
+const spreadLast = () => spreadKeys(10000).at(-1) ?? '';
+
 describe('spreadKeys', () => {
   it('returns the requested number of increasing keys', () => {
     for (const count of [0, 1, 2, 61, 62, 63, 3844, 50000]) {

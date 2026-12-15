@@ -130,3 +130,15 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Pagination.** The cursor carries the moment the first page was taken (`as_of`) and the sort key and id of the last row. Cards created after that moment are left out, so concurrent inserts neither duplicate nor shift pages. An edit that happens mid-walk can move a card, which is accepted.
 
 **Measured, 48 447 cards, 150 requests per scenario, worst p95** (budget 150 ms): 251 ms with nine parallel queries per request → 231 ms with one grouped pass → 213 ms with `label_ids` and a more varied data set → 200 ms with the covering index → 145 ms once the text-search query is parsed once per request instead of once per row. The last change mattered most: `plainto_tsquery` is stable, not immutable, so inside a `CASE` it was re-run, dictionary lookup included, for every candidate row.
+
+## 2026-12-15 — Board screen: fixed-height cards, our own drop maths, and a gate for remote events
+
+**Fixed card height.** Every card tile is 88 px, so a column is a list of equal rows. That makes virtualisation exact (only the visible rows plus a few are in the DOM, 14 at a time in a 2,000-card column) and lets the drop position be computed from the pointer: `slot = round((y − top + scrollTop) / row)`. The drag library only supplies the pointer and the overlay; it does not need every card mounted. A tall description lives in the side panel, not on the tile.
+
+**Blocked drop.** While a card is dragged, every other column that is full (`card_count ≥ limit`) shows a hatched "Full" cover and ignores the drop. Dropping there leaves the card where it was and explains why. Reordering inside a full column is always allowed.
+
+**Optimistic moves.** The card is moved in the cache before the request goes out. If the server answers with an error, the caches are restored from a snapshot and a message says why (for example that the column is full).
+
+**Remote events during a drag.** Events from other members go through a gate that holds them while a card is being dragged or its move is in flight and applies them afterwards in order, so the list never reshuffles under the pointer.
+
+**Found by the browser tests.** Appending cards to a column grew each position key by a character every few cards, and at about 400 cards the paging token exceeded its length limit. Appends now increment a length-prefixed integer, so thousands of appended keys stay at five characters or fewer; splitting between two neighbours still adds fractional digits and a column is respread when a key passes 24 characters.

@@ -21,10 +21,44 @@ function midpoint(lower: string, upper: string | null): string {
   return DIGITS.charAt(lowerDigit) + midpoint(lower.slice(1), null);
 }
 
+const FIRST_HEAD = 'a'.charCodeAt(0);
+
+function integerLength(head: string): number {
+  return head.charCodeAt(0) - FIRST_HEAD + 2;
+}
+
+function incrementDigits(digits: number[]): boolean {
+  do {
+    let place = digits.length - 1;
+    while (place >= 0 && digits[place] === BASE - 1) {
+      digits[place] = 0;
+      place -= 1;
+    }
+    if (place < 0) return false;
+    digits[place] = (digits[place] ?? 0) + 1;
+  } while (digits[digits.length - 1] === 0);
+  return true;
+}
+
+function appendKey(lower: string): string {
+  const head = lower.charAt(0);
+  if (head < 'a' || head > 'z') return 'a1';
+  const length = integerLength(head);
+  if (lower.length < length) return `${lower}1`;
+  const digits = lower
+    .slice(1, length)
+    .split('')
+    .map((char) => digitOf(char));
+  if (incrementDigits(digits)) return head + digits.map((digit) => DIGITS.charAt(digit)).join('');
+  if (head === 'z') return `${lower}1`;
+  return String.fromCharCode(head.charCodeAt(0) + 1) + '1'.repeat(length);
+}
+
 export function keyBetween(lower: string | null, upper: string | null): string {
   if (lower !== null && upper !== null && lower >= upper) {
     throw new Error(`Cannot create a key between "${lower}" and "${upper}"`);
   }
+  if (upper === null) return appendKey(lower ?? '');
   return midpoint(lower ?? '', upper);
 }
 
@@ -34,11 +68,15 @@ export function needsRebalance(key: string): boolean {
 
 export function spreadKeys(count: number): string[] {
   if (count === 0) return [];
-  let length = 1;
-  while (BASE ** length < (count + 1) * 4) length += 1;
-  const space = BASE ** length;
-  const step = Math.floor(space / (count + 1));
-  return Array.from({ length: count }, (_, index) => encode(step * (index + 1), length).replace(/0+$/, ''));
+  let digits = 1;
+  while (BASE ** digits < count * 16) digits += 1;
+  const head = String.fromCharCode(FIRST_HEAD + digits - 1);
+  const step = Math.floor((BASE ** digits - 1) / (count + 1));
+  return Array.from({ length: count }, (_, index) => {
+    const value = step * (index + 1);
+    const key = head + encode(value, digits);
+    return key.endsWith('0') ? head + encode(value + 1, digits) : key;
+  });
 }
 
 function encode(value: number, length: number): string {
