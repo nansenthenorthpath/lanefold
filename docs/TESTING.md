@@ -7,7 +7,7 @@ Four layers, all runnable from the repository root.
 | Unit           | `pnpm test`                                              | pure rules: ordering keys, digest schedule, automation logic, search query parsing, cycle detection, web hooks and components         |
 | API end-to-end | `pnpm test:e2e`                                          | the real application against a throw-away PostgreSQL and Redis (Testcontainers): rules, concurrency, authorization, queues, real time |
 | Browser        | `pnpm test:pw`                                           | Playwright against the built API and the Vite app, desktop and 390 px phone, with axe accessibility checks                            |
-| Performance    | `node scripts/lighthouse.mjs`, `scripts/bench-search.ts` | Lighthouse scores of the main screens, latency of search, board load and moves on 48,000 cards                                        |
+| Performance    | `scripts/bench-search.ts` | Latency of search, board load and moves on 48,000 cards                                      |
 
 Docker must be running for the API end-to-end suite and for Playwright (it uses the compose database).
 
