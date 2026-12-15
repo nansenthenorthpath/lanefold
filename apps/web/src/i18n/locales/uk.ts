@@ -86,6 +86,13 @@ export const uk: Record<MessageKey, Message> = {
   'board.wipUsage': '{count} із {limit} карток, ліміт',
   'board.emptyColumn': 'Карток немає',
   'board.loadingMore': 'Завантажуємо інші картки',
+  'presence.viewing': {
+    one: 'Цю дошку переглядає ще {count} людина',
+    few: 'Цю дошку переглядають ще {count} людини',
+    many: 'Цю дошку переглядають ще {count} людей',
+    other: 'Цю дошку переглядають ще {count} людини',
+  },
+  'presence.editingCard': '{name} редагує цю картку',
   'board.revoked': 'Ви більше не маєте доступу до цієї дошки.',
   'priority.LOW': 'Низький',
   'priority.MEDIUM': 'Середній',

@@ -83,6 +83,8 @@ export const en = {
   'board.wipUsage': '{count} of {limit} cards, limit',
   'board.emptyColumn': 'No cards',
   'board.loadingMore': 'Loading more cards',
+  'presence.viewing': { one: '{count} other person is viewing this board', other: '{count} other people are viewing this board' },
+  'presence.editingCard': '{name} is editing this card',
   'board.revoked': 'You no longer have access to this board.',
   'priority.LOW': 'Low',
   'priority.MEDIUM': 'Medium',

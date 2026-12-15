@@ -5,6 +5,9 @@ import { clientId } from '../api/client';
 import { authStore } from '../auth/auth-store';
 import { applyBoardEvent, type BoardEvent } from './apply-event';
 import type { EventGate } from './event-gate';
+import { presenceKey, registerPresenceReporter, type Presence } from './presence';
+
+const HEARTBEAT_MS = 10_000;
 
 export function useBoardSocket(boardId: string, gate: EventGate, onRevoked: () => void): void {
   const client = useQueryClient();
@@ -35,8 +38,25 @@ export function useBoardSocket(boardId: string, gate: EventGate, onRevoked: () =
       gate.run(() => applyBoardEvent(client, event, { userId: user.id, onRevoked: () => revoked.current() })),
     );
     socket.on('board:revoked', () => revoked.current());
+    socket.on('presence:update', (update: Presence & { boardId: string }) => {
+      if (update.boardId === boardId)
+        client.setQueryData<Presence>(presenceKey(boardId), { viewers: update.viewers, editing: update.editing });
+    });
+
+    let editing: string | null = null;
+    registerPresenceReporter((cardId) => {
+      editing = cardId;
+      socket.emit('presence:editing', { boardId, cardId });
+    });
+    socket.on('connect', () => {
+      if (editing) socket.emit('presence:editing', { boardId, cardId: editing });
+    });
+    const heartbeat = window.setInterval(() => socket.emit('presence:heartbeat'), HEARTBEAT_MS);
 
     return () => {
+      window.clearInterval(heartbeat);
+      registerPresenceReporter(null);
+      client.removeQueries({ queryKey: presenceKey(boardId) });
       socket.close();
     };
   }, [boardId, client, gate]);
