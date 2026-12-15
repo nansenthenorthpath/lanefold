@@ -1,9 +1,10 @@
 import { Card, CardLabel } from '@prisma/client';
+import { NO_DEPENDENCIES, type DependencyCounts } from '../dependencies/dependency-counts';
 import { CardDto } from './cards.dto';
 
 export type CardWithLabels = Card & { labels: Pick<CardLabel, 'labelId'>[] };
 
-export function toCardDto(card: CardWithLabels): CardDto {
+export function toCardDto(card: CardWithLabels, counts: DependencyCounts = NO_DEPENDENCIES): CardDto {
   return {
     id: card.id,
     boardId: card.boardId,
@@ -20,5 +21,7 @@ export function toCardDto(card: CardWithLabels): CardDto {
     archivedAt: card.archivedAt?.toISOString() ?? null,
     createdAt: card.createdAt.toISOString(),
     updatedAt: card.updatedAt.toISOString(),
+    openBlockers: counts.openBlockers,
+    blocks: counts.blocks,
   };
 }

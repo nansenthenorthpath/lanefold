@@ -12,6 +12,7 @@ export interface SearchFilters {
   assignees: string[];
   priorities: string[];
   labelIds: string[];
+  blocked: string[];
   deadlineFrom?: string;
   deadlineTo?: string;
   custom: CustomFilter[];
@@ -71,6 +72,9 @@ export function parseSearchQuery(raw: Record<string, unknown>, fields: FieldDefi
   const labelIds = list(raw.label);
   for (const id of labelIds) if (!isUUID(id)) throw invalid('label', 'must be label ids');
 
+  const blocked = list(raw.blocked);
+  for (const value of blocked) if (value !== 'yes' && value !== 'no') throw invalid('blocked', 'must be "yes" or "no"');
+
   const custom: CustomFilter[] = [];
   for (const field of fields) {
     const base = `cf.${field.key}`;
@@ -114,6 +118,7 @@ export function parseSearchQuery(raw: Record<string, unknown>, fields: FieldDefi
     assignees,
     priorities,
     labelIds,
+    blocked,
     deadlineFrom: dateParam(raw, 'deadlineFrom'),
     deadlineTo: dateParam(raw, 'deadlineTo'),
     custom,

@@ -54,11 +54,18 @@ function customCondition(filter: SearchFilters['custom'][number]): Prisma.Sql {
   return Prisma.sql`(c.custom ? ${filter.key} AND ${Prisma.join(bounds, ' AND ')})`;
 }
 
+export const BLOCKED_EXPRESSION = Prisma.sql`EXISTS (
+  SELECT 1 FROM card_dependencies d
+    JOIN cards b ON b.id = d.blocker_id
+    LEFT JOIN columns col ON col.id = b.column_id
+  WHERE d.blocked_id = c.id AND b.archived_at IS NULL AND COALESCE(col.is_done, false) = false)`;
+
 export interface Conditions {
   base: Prisma.Sql[];
   assignee?: Prisma.Sql;
   priority?: Prisma.Sql;
   label?: Prisma.Sql;
+  blocked?: Prisma.Sql;
   custom: { key: string; sql: Prisma.Sql }[];
 }
 
@@ -93,6 +100,9 @@ export function conditions(boardId: string, filters: SearchFilters, asOf: string
   if (filters.labelIds.length > 0) {
     result.label = Prisma.sql`c.label_ids && ${filters.labelIds}::uuid[]`;
   }
+  const wanted = new Set(filters.blocked);
+  if (wanted.size === 1)
+    result.blocked = wanted.has('yes') ? BLOCKED_EXPRESSION : Prisma.sql`NOT ${BLOCKED_EXPRESSION}`;
   return result;
 }
 
@@ -100,7 +110,9 @@ export function whereClauses(boardId: string, filters: SearchFilters, asOf: stri
   const found = conditions(boardId, filters, asOf, queries);
   return [
     ...found.base,
-    ...[found.assignee, found.priority, found.label].filter((clause): clause is Prisma.Sql => clause !== undefined),
+    ...[found.assignee, found.priority, found.label, found.blocked].filter(
+      (clause): clause is Prisma.Sql => clause !== undefined,
+    ),
     ...found.custom.map((entry) => entry.sql),
   ];
 }
