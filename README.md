@@ -187,24 +187,24 @@ Argon2 password hashes, short-lived JWTs, a role policy table checked on every r
 
 ## Performance
 
-Measured on a laptop (Apple silicon, PostgreSQL 16 in Docker) with `scripts/bench-search.ts` against the *Product roadmap* board: 48,465 cards, 150 requests per scenario, one process, warm cache. Every search response includes the facet counters, so the "facet counts" row is the search itself. The budget is 150 ms at the 95th percentile.
+Measured on a laptop (Apple silicon, PostgreSQL 16 in Docker) with `scripts/bench-search.ts` against the *Product roadmap* board: 48,464 cards, 150 requests per scenario, one process, warm cache. Every search response includes the facet counters, so the "facet counts" row is the search itself. The budget is 150 ms at the 95th percentile.
 
 | Scenario | p50 ms | p95 ms | Within 150 ms |
 | --- | ---: | ---: | :---: |
-| no query, no filters | 125.8 | 146.7 | yes |
-| plain term (UA) | 39.2 | 40.0 | yes |
-| plain term (EN) | 48.3 | 50.3 | yes |
-| typo term | 143.5 | 146.3 | yes |
-| two words | 14.4 | 20.9 | yes |
-| filters: priority + assignee + label | 187.6 | 270.0 | **no** |
-| query + filters | 99.9 | 102.5 | yes |
-| custom field filter | 179.9 | 250.3 | **no** |
-| deadline range | 28.8 | 45.5 | yes |
-| deep pages (page 20, one request) | 48.9 | 55.1 | yes |
-| column page (50 cards) | 6.7 | 11.5 | yes |
-| move a card inside its column | 37.2 | 41.7 | yes |
+| no query, no filters | 73.9 | 89.9 | yes |
+| plain term (UA) | 33.5 | 39.3 | yes |
+| plain term (EN) | 44.1 | 47.7 | yes |
+| typo term | 143.7 | 147.6 | yes |
+| two words | 93.7 | 102.7 | yes |
+| filters: priority + assignee + label | 120.1 | 136.8 | yes |
+| query + filters | 100.9 | 140.7 | yes |
+| custom field filter | 113.8 | 140.5 | yes |
+| deadline range | 24.3 | 41.5 | yes |
+| deep pages (page 20, one request) | 50.7 | 80.3 | yes |
+| column page (50 cards) | 6.4 | 8.8 | yes |
+| move a card inside its column | 37.6 | 41.4 | yes |
 
-Two scenarios miss the budget: searches that combine several filters (priority, assignee, label) and the custom field filter take about 250-270 ms at the 95th percentile on a 48,000-card board, because the counters scan every card of the board. Everything else, including the plain and typo searches, is within it.
+Every scenario is within the budget. The margin is thin for the typo search (about 148 ms) because the trigram recheck of the matching rows dominates it; a busy machine pushes it over.
 
 Method and the history of what made search fast are in [docs/DECISIONS.md](docs/DECISIONS.md#2026-12-15--search-hybrid-query-one-pass-for-counters-and-what-made-it-fast). Raw output of the final run is kept in `.work/` while developing and summarised in [docs/TESTING.md](docs/TESTING.md).
 
@@ -224,7 +224,7 @@ Honest list of what is missing or limited:
 - Typo tolerance does not catch a transposition inside a short word (`paymnet`); a missing or doubled letter is caught.
 - Cards have no file attachments, time tracking or board templates.
 - Images ship the whole workspace, including development dependencies; a `pnpm deploy` slim image would be smaller.
-- Search with several filters on a 48,000-card board is slower than the 150 ms budget (see Performance).
+- The typo search leaves little headroom under the 150 ms budget on a 48,000-card board (see Performance).
 - The CI workflow file is included but has not run on a hosted runner yet.
 
 ## Contributing and security
