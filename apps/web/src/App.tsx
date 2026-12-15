@@ -4,8 +4,11 @@ import { RequireAuth } from './auth/RequireAuth';
 import { AutomationsPage } from './automation/AutomationsPage';
 import { BoardPage } from './pages/BoardPage';
 import { BoardsPage } from './pages/BoardsPage';
+import { InboxPage } from './pages/InboxPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyWorkPage } from './pages/MyWorkPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
   return (
@@ -14,6 +17,9 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<BoardsPage />} />
+          <Route path="my-work" element={<MyWorkPage />} />
+          <Route path="inbox" element={<InboxPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="boards/:boardId" element={<BoardPage />} />
           <Route path="boards/:boardId/automations" element={<AutomationsPage />} />
           <Route path="*" element={<NotFoundPage />} />

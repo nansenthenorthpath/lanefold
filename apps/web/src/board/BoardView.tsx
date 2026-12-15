@@ -12,9 +12,8 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import { CardPanel } from '../card/CardPanel';
 import { BulkBar } from '../bulk/BulkBar';
@@ -22,12 +21,15 @@ import { BulkReportDialog } from '../bulk/BulkReportDialog';
 import { refreshAfterBulk, useBulkJob } from '../bulk/use-bulk';
 import { FacetPanel } from '../search/FacetPanel';
 import { ResultsView } from '../search/ResultsView';
-import { SearchBar } from '../search/SearchBar';
 import { apiQuery, clearFilters, isFiltering, parseState, toParams, type SearchState } from '../search/search-state';
 import { useSearch } from '../search/use-search';
 import { useI18n } from '../i18n/i18n';
+import { usePageTitle } from '../ui/hooks';
+import { visitBoard } from '../nav/pins';
 import { afterIdFor, dropIndex, flatten, isFull, type BoardDetail, type Card, type Column } from './board-cache';
+import { BoardToolbar } from './BoardToolbar';
 import { CardTile } from './CardTile';
+import { NewCardDialog } from './NewCardDialog';
 import { ColumnDialog } from './ColumnDialog';
 import { ColumnView, type ColumnRegistry } from './ColumnView';
 import { BODY_PADDING, ITEM_SIZE } from './constants';
@@ -50,6 +52,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const client = useQueryClient();
   const canEdit = board.role !== 'VIEWER';
   const gate = useMemo(() => new EventGate(), []);
+  useEffect(() => visitBoard(board.id), [board.id]);
   const [params, setParams] = useSearchParams();
   const searchState = useMemo(() => parseState(params), [params]);
   const cardId = params.get('card');
@@ -100,6 +103,22 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const [active, setActive] = useState<Active | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const [dialog, setDialog] = useState<{ column: Column | null } | null>(null);
+  const [newCard, setNewCard] = useState(false);
+  usePageTitle(board.name);
+
+  useEffect(() => {
+    if (!canEdit) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.key.toLowerCase() !== 'c') return;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      setNewCard(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canEdit]);
   const entries = useRef(new Map<string, { element: HTMLElement; items: () => Card[]; hasMore: () => boolean }>());
 
   const registry = useMemo<ColumnRegistry>(
@@ -224,32 +243,18 @@ export function BoardView({ board }: { board: BoardDetail }) {
   };
 
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>{board.name}</h1>
-          <p>{t('board.columns', { count: board.columns.length })}</p>
-        </div>
-        {board.role === 'OWNER' && (
-          <Link className="btn" to={`/boards/${board.id}/automations`}>
-            <Zap size={16} aria-hidden="true" />
-            <span>{t('auto.open')}</span>
-          </Link>
-        )}
-        {canEdit && (
-          <button type="button" className="btn" onClick={() => setDialog({ column: null })}>
-            <Plus size={16} aria-hidden="true" />
-            <span>{t('board.addColumn')}</span>
-          </button>
-        )}
-      </div>
-
-      <SearchBar
+    <div className="board-screen">
+      <h1 className="visually-hidden">{board.name}</h1>
+      <BoardToolbar
+        board={board}
         state={searchState}
         effectiveView={listMode ? 'list' : 'board'}
         filtersOpen={filtersOpen}
+        canEdit={canEdit}
         onFiltersToggle={() => setFiltersOpen((open) => !open)}
         onChange={(next) => updateSearch(next.view === 'board' && filtering ? clearFilters(next) : next)}
+        onAddColumn={() => setDialog({ column: null })}
+        onNewCard={() => setNewCard(true)}
       />
 
       <div className={`board-layout${filtersOpen ? ' board-layout--facets' : ''}`}>
@@ -355,6 +360,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
         </div>
       </div>
 
+      <NewCardDialog board={board} open={newCard} onClose={() => setNewCard(false)} />
       <BulkReportDialog boardId={board.id} jobId={bulkParam} onClose={() => openReport(null)} />
       {cardId && <CardPanel board={board} cardId={cardId} onClose={closeCard} />}
       <ColumnDialog
@@ -365,7 +371,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
         isOwner={board.role === 'OWNER'}
         onClose={() => setDialog(null)}
       />
-    </>
+    </div>
   );
 }
 
