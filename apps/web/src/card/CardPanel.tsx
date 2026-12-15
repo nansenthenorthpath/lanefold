@@ -19,6 +19,7 @@ import {
   type ColumnCards,
 } from '../board/board-cache';
 import { ConflictDialog } from './ConflictDialog';
+import { DependenciesTab } from './DependenciesTab';
 import { HistoryList } from './HistoryList';
 import { diffToPatch, isEmptyPatch, toFormValues, type CardPatch, type FormValues } from './card-form';
 import { useCard, useCardActivity } from './use-card';
@@ -78,7 +79,7 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
   const toast = useToast();
   const client = useQueryClient();
   const canEdit = board.role !== 'VIEWER';
-  const [tab, setTab] = useState<'details' | 'history'>('details');
+  const [tab, setTab] = useState<'details' | 'dependencies' | 'history'>('details');
   const [base, setBase] = useState(card);
   const [conflict, setConflict] = useState<{ theirs: Card; mine: CardPatch } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -174,7 +175,7 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
   return (
     <div className="panel__body">
       <div className="tabs" role="tablist">
-        {(['details', 'history'] as const).map((name) => (
+        {(['details', 'dependencies', 'history'] as const).map((name) => (
           <button
             key={name}
             type="button"
@@ -183,10 +184,12 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
             className="tabs__tab"
             onClick={() => setTab(name)}
           >
-            {t(name === 'details' ? 'card.details' : 'card.history')}
+            {t(name === 'details' ? 'card.details' : name === 'history' ? 'card.history' : 'deps.title')}
           </button>
         ))}
       </div>
+
+      {tab === 'dependencies' && <DependenciesTab board={board} card={card} canEdit={canEdit} />}
 
       {tab === 'history' && (
         <HistoryList

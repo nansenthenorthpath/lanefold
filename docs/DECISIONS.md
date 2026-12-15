@@ -164,3 +164,15 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Read-only.** For a viewer the fields are disabled and the save and delete buttons are not rendered; the tile loses its drag attributes so it is a normal clickable control instead of a disabled one.
 
 **Keyboard.** Space picks up and drops a card, Escape cancels, and Enter opens the panel, so opening a card never starts a drag by accident.
+
+## 2026-12-15 — Dependencies: one table, a lock per board, counts computed on read
+
+**Model.** `card_dependencies(blocker_id, blocked_id)` with both ends tied to the same board through composite foreign keys, a check that a card cannot block itself and cascading delete with the cards.
+
+**Cycles.** Adding a link takes a transaction-level advisory lock for the board, then walks the existing links from the blocked card with a recursive query. If the walk reaches the blocker, the request fails with `DEPENDENCY_CYCLE` and the whole path (blocker, blocked, …, blocker) with titles. The lock makes two concurrent requests that would close a cycle together run one after the other, so exactly one of them wins; the test creates a triangle from three simultaneous requests five times and always ends with two links.
+
+**Completing columns.** A move into a column marked as completing is refused with `BLOCKED_BY_OPEN_CARDS` and the list of blockers while any blocker is neither archived nor in a completing column. Blockers that are archived do not count, so archiving is a way out.
+
+**Counts on the card.** `openBlockers` and `blocks` are computed for the cards of each response in one query by card id instead of being stored, so they can never drift from the links or the columns. When a card enters or leaves a completing column the cards it blocks get a `dependencies.changed` event and refetch.
+
+**Search.** The blocked filter is a facet with yes and no counts. The blocked check is only evaluated when the board has at least one link, so boards without dependencies pay nothing for it.

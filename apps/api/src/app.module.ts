@@ -8,6 +8,7 @@ import { CommonModule } from './common/common.module';
 import { parseEnv } from './config/env';
 import { HealthController } from './health.controller';
 import { SearchModule } from './search/search.module';
+import { DependenciesModule } from './dependencies/dependencies.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -22,6 +23,7 @@ import { PrismaModule } from './prisma/prisma.module';
     BoardsModule,
     CardsModule,
     SearchModule,
+    DependenciesModule,
   ],
   controllers: [HealthController],
 })

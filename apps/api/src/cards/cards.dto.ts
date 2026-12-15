@@ -86,6 +86,8 @@ export class CardDto {
   @ApiProperty({ nullable: true, type: String }) archivedAt!: string | null;
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
+  @ApiProperty({ description: 'Blockers that are not archived and not in a completing column' }) openBlockers!: number;
+  @ApiProperty({ description: 'How many cards this card blocks' }) blocks!: number;
 }
 
 export class ActivityItemDto {

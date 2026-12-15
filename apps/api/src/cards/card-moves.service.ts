@@ -4,6 +4,7 @@ import { keyBetween, needsRebalance, spreadKeys } from '../ordering/fractional-i
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { neighbourKeys } from './card-move';
+import { dependencyCounts, openBlockers } from '../dependencies/dependency-counts';
 import { toCardDto } from './card-mapper';
 import { CardDto } from './cards.dto';
 import { MoveCardDto } from './move-card.dto';
@@ -12,6 +13,7 @@ interface LockedColumn {
   id: string;
   card_count: number;
   wip_limit: number | null;
+  is_done: boolean;
 }
 
 @Injectable()
@@ -49,6 +51,17 @@ export class CardMovesService {
       if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
       if (card.columnId !== sourceId || card.archivedAt) throw new CardRelocated();
       const targetColumn = locked.find((column) => column.id === dto.columnId);
+      if (crossing && targetColumn?.is_done) {
+        const open = await openBlockers(tx, cardId);
+        if (open.length > 0) {
+          throw new AppException(
+            422,
+            'BLOCKED_BY_OPEN_CARDS',
+            'This card is blocked by cards that are not finished yet',
+            { blockers: open },
+          );
+        }
+      }
       if (crossing && targetColumn?.wip_limit != null && targetColumn.card_count >= targetColumn.wip_limit) {
         throw new AppException(409, 'WIP_LIMIT_REACHED', `This column allows at most ${targetColumn.wip_limit} cards`, {
           wipLimit: targetColumn.wip_limit,
@@ -96,7 +109,21 @@ export class CardMovesService {
         where: { id: cardId },
         include: { labels: { select: { labelId: true } } },
       });
-      const result = toCardDto(moved);
+      const result = toCardDto(moved, (await dependencyCounts(tx, [cardId])).get(cardId));
+      const sourceColumn = locked.find((column) => column.id === sourceId);
+      if (crossing && sourceColumn?.is_done !== targetColumn?.is_done) {
+        const dependents = await tx.cardDependency.findMany({
+          where: { blockerId: cardId },
+          select: { blockedId: true },
+        });
+        if (dependents.length > 0) {
+          events.emit({
+            type: 'dependencies.changed',
+            boardId: card.boardId,
+            data: { cardIds: dependents.map((dependent) => dependent.blockedId) },
+          });
+        }
+      }
       events.emit({ type: 'card.moved', boardId: card.boardId, data: { card: result, fromColumnId: sourceId } });
       return result;
     });
@@ -105,7 +132,7 @@ export class CardMovesService {
 
 async function lockColumns(tx: Tx, ids: string[]): Promise<LockedColumn[]> {
   return tx.$queryRaw<LockedColumn[]>`
-    SELECT id, card_count, wip_limit FROM columns WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+    SELECT id, card_count, wip_limit, is_done FROM columns WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
 }
 
 async function respread(tx: Tx, siblings: { id: string; position: string }[], lower: string | null): Promise<string> {

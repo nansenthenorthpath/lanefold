@@ -10,6 +10,8 @@ export class FacetsDto {
   @ApiProperty({ type: [FacetValueDto] }) assignee!: FacetValueDto[];
   @ApiProperty({ type: [FacetValueDto] }) priority!: FacetValueDto[];
   @ApiProperty({ type: [FacetValueDto] }) label!: FacetValueDto[];
+  @ApiProperty({ type: [FacetValueDto], description: 'Values "yes" and "no": has an unfinished blocker' })
+  blocked!: FacetValueDto[];
   @ApiProperty({
     type: 'object',
     additionalProperties: { type: 'array', items: { $ref: '#/components/schemas/FacetValueDto' } },

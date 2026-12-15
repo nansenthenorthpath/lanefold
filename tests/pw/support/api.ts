@@ -18,7 +18,7 @@ export interface Fixture {
 
 export async function createFixture(
   request: APIRequestContext,
-  columns: { name: string; wipLimit?: number }[],
+  columns: { name: string; wipLimit?: number; isDone?: boolean }[],
   options: { viewer?: boolean } = {},
 ): Promise<Fixture> {
   const headers = { Authorization: `Bearer ${await token(request, OWNER)}` };

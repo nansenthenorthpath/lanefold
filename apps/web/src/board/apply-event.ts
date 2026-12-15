@@ -1,3 +1,4 @@
+import { api, unwrap } from '../api/client';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   adjustCount,
@@ -30,6 +31,19 @@ function updateColumn(client: QueryClient, columnId: string | null, change: (dat
 
 function updateBoard(client: QueryClient, boardId: string, change: (board: BoardDetail) => BoardDetail): void {
   client.setQueryData<BoardDetail>(['board', boardId], (board) => (board ? change(board) : board));
+}
+
+export function refreshCards(client: QueryClient, boardId: string, ids: string[]): void {
+  for (const id of ids.slice(0, 50)) {
+    void client.invalidateQueries({ queryKey: ['card-deps', id] });
+    void unwrap(api.GET('/api/cards/{id}', { params: { path: { id } } }))
+      .then((card) => {
+        client.setQueryData(['card', id], card);
+        updateColumn(client, card.columnId, (cached) => patchCard(cached, id, card));
+      })
+      .catch(() => undefined);
+  }
+  void client.invalidateQueries({ queryKey: ['search', boardId] });
 }
 
 const byPosition = (a: Column, b: Column) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0);
@@ -110,6 +124,9 @@ export function applyBoardEvent(client: QueryClient, event: BoardEvent, hooks: H
       break;
     case 'board.deleted':
       hooks.onRevoked();
+      break;
+    case 'dependencies.changed':
+      refreshCards(client, boardId, data.cardIds as string[]);
       break;
     case 'customField.created':
     case 'customField.deleted':

@@ -19,6 +19,7 @@ describe('search state in the address', () => {
       assignee: ['u1', 'none'],
       priority: ['HIGH', 'URGENT'],
       label: ['l1'],
+      blocked: ['yes'],
       deadlineFrom: '2026-12-01',
       deadlineTo: '2026-12-31',
       cf: { team: 'Platform,Growth', 'points.min': '3' },

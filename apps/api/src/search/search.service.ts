@@ -2,13 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { PRIORITIES } from '@lanefold/shared';
 import { Prisma } from '@prisma/client';
 import { toCardDto } from '../cards/card-mapper';
+import { dependencyCounts } from '../dependencies/dependency-counts';
 import { AppException } from '../common/errors/app-exception';
 import { Clock } from '../common/clock';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildHighlight } from './highlight';
 import { decodeCursor, encodeCursor } from './search-cursor';
 import { parseSearchQuery, SearchFilters } from './search-query';
-import { conditions, joinWhere, scoreExpression, TsQueries, whereClauses } from './search-sql';
+import { BLOCKED_EXPRESSION, conditions, joinWhere, scoreExpression, TsQueries, whereClauses } from './search-sql';
 import { FacetsDto, FacetValueDto, SearchResultDto } from './search.dto';
 
 interface PageRow {
@@ -46,11 +47,20 @@ export class SearchService {
       where: { id: { in: pageRows.map((row) => row.id) } },
       include: { labels: { select: { labelId: true } } },
     });
+    const counts = await dependencyCounts(
+      this.prisma,
+      cards.map((card) => card.id),
+    );
     const byId = new Map(cards.map((card) => [card.id, card]));
     const items = pageRows.flatMap((row) => {
       const card = byId.get(row.id);
       return card
-        ? [{ card: toCardDto(card), highlight: buildHighlight(card.title, card.description, filters.tokens) }]
+        ? [
+            {
+              card: toCardDto(card, counts.get(card.id)),
+              highlight: buildHighlight(card.title, card.description, filters.tokens),
+            },
+          ]
         : [];
     });
     const last = pageRows.at(-1);
@@ -119,13 +129,14 @@ export class SearchService {
     const found = conditions(boardId, filters, asOf, queries);
     const selects = fields.filter((field) => field.type === 'SELECT');
     const checks: { bit: number; clause: Prisma.Sql }[] = [];
-    const bits = { assignee: 1, priority: 2, label: 4 };
+    const bits = { assignee: 1, priority: 2, label: 4, blocked: 16 };
     if (found.assignee) checks.push({ bit: bits.assignee, clause: found.assignee });
     if (found.priority) checks.push({ bit: bits.priority, clause: found.priority });
     if (found.label) checks.push({ bit: bits.label, clause: found.label });
+    if (found.blocked) checks.push({ bit: bits.blocked, clause: found.blocked });
     const customBits = new Map<string, number>();
     found.custom.forEach((entry, index) => {
-      const bit = 8 << index;
+      const bit = 32 << index;
       customBits.set(entry.key, bit);
       checks.push({ bit, clause: entry.sql });
     });
@@ -138,21 +149,29 @@ export class SearchService {
             ' + ',
           );
     const valueColumns = selects.map((field) => Prisma.sql`c.custom->>${field.key}`);
+    const [{ exists: hasDependencies } = { exists: false }] = await this.prisma.$queryRaw<{ exists: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM card_dependencies WHERE board_id = ${boardId}::uuid) AS exists`;
+    const blockedColumn = hasDependencies ? BLOCKED_EXPRESSION : Prisma.sql`false`;
     const groupBy = Prisma.join(
-      [Prisma.sql`1`, Prisma.sql`2`, ...valueColumns.map((_, index) => Prisma.raw(String(index + 3)))],
+      [
+        Prisma.sql`1`,
+        Prisma.sql`2`,
+        ...valueColumns.map((_, index) => Prisma.raw(String(index + 3))),
+        Prisma.raw(String(valueColumns.length + 3)),
+      ],
       ', ',
     );
-    const maskPosition = Prisma.raw(String(valueColumns.length + 3));
+    const maskPosition = Prisma.raw(String(valueColumns.length + 4));
 
     const withoutLabel = [
       ...found.base,
-      ...[found.assignee, found.priority].filter((c): c is Prisma.Sql => c !== undefined),
+      ...[found.assignee, found.priority, found.blocked].filter((c): c is Prisma.Sql => c !== undefined),
       ...found.custom.map((e) => e.sql),
     ];
     const [grouped, labelRows, members, labels] = await Promise.all([
       this.prisma.$queryRaw<Record<string, unknown>[]>`
         SELECT c.assignee_id::text AS assignee, c.priority::text AS priority,
-               ${Prisma.join([...valueColumns.map((column, index) => Prisma.sql`${column} AS ${Prisma.raw(`v${index}`)}`), Prisma.sql`(${failMask})::int AS fails`])},
+               ${Prisma.join([...valueColumns.map((column, index) => Prisma.sql`${column} AS ${Prisma.raw(`v${index}`)}`), Prisma.sql`(${blockedColumn}) AS is_blocked`, Prisma.sql`(${failMask})::int AS fails`])},
                count(*) AS n
         FROM cards c ${joinWhere(found.base)}
         GROUP BY ${groupBy}, ${maskPosition}`,
@@ -198,6 +217,10 @@ export class SearchService {
         label: fill(
           labels.map((item) => item.id),
           new Map(labelRows.map((row) => [row.value, Number(row.count)])),
+        ),
+        blocked: fill(
+          ['yes', 'no'],
+          tally(bits.blocked, (row) => (row.is_blocked ? 'yes' : 'no')),
         ),
         custom,
       },

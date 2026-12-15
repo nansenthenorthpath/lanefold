@@ -34,12 +34,28 @@ export function HistoryList({ board, items, hasMore, loadingMore, onLoadMore }: 
                 {item.kind === 'updated' && t('history.updated')}
                 {item.kind === 'archived' && t('history.archived')}
                 {item.kind === 'restored' && t('history.restored')}
+                {item.kind === 'dependency' && t('history.dependency')}
                 <time className="history__time" dateTime={item.createdAt}>
                   {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
                     new Date(item.createdAt),
                   )}
                 </time>
               </p>
+              {item.kind === 'dependency' && (
+                <ul className="history__changes">
+                  {changes.map(([field, change]) => {
+                    const target = (change.to ?? change.from) as { title?: string } | null;
+                    return (
+                      <li key={field}>
+                        <span className="history__field">
+                          {field === 'blocks' ? t('deps.blocks') : t('deps.blockedBy')}
+                        </span>
+                        <span className={change.to ? 'history__to' : 'history__from'}>{target?.title ?? ''}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               {item.kind === 'updated' && (
                 <ul className="history__changes">
                   {changes.map(([field, change]) => (

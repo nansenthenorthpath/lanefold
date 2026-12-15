@@ -3,6 +3,7 @@ import { api, unwrap, unwrapEmpty } from '../api/client';
 import { ApiError } from '../api/errors';
 import { useToast } from '../components/Toast';
 import { useI18n } from '../i18n/i18n';
+import { refreshCards } from './apply-event';
 import {
   adjustCount,
   insertAfter,
@@ -34,6 +35,10 @@ export function useErrorMessage(boardColumns: Column[] = []) {
         return t('toast.wipFull', { column: name });
       }
       if (error.code === 'FORBIDDEN') return t('toast.forbidden');
+      if (error.code === 'BLOCKED_BY_OPEN_CARDS') {
+        const blockers = (error.details as { blockers?: { title: string }[] } | undefined)?.blockers ?? [];
+        return t('toast.blockedByOpen', { cards: blockers.map((card) => `«${card.title}»`).join(', ') });
+      }
       if (error.code === 'COLUMN_NOT_EMPTY') return t('toast.columnNotEmpty');
       if (error.code === 'WIP_LIMIT_BELOW_COUNT') return t('toast.limitBelowCount');
     }
@@ -86,6 +91,17 @@ export function useMoveCard(boardId: string, columns: Column[], onSettled: () =>
       client.setQueryData<ColumnCards>(columnKey(moved.columnId as string), (data) =>
         data ? patchCard(data, moved.id, moved) : data,
       );
+      if (moved.blocks > 0) {
+        void unwrap(api.GET('/api/cards/{id}/dependencies', { params: { path: { id: moved.id } } }))
+          .then((related) =>
+            refreshCards(
+              client,
+              boardId,
+              related.blocks.map((item) => item.id),
+            ),
+          )
+          .catch(() => undefined);
+      }
     },
     onSettled,
   });

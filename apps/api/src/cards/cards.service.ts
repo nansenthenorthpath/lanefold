@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Tx, TransactionRunner } from '../prisma/transaction-runner';
 import { CardRelocated, retryWhileRelocated } from './card-relocated';
 import { assertAssignee, assertColumn, assertLabels } from './card-references';
+import { dependencyCounts, NO_DEPENDENCIES } from '../dependencies/dependency-counts';
 import { CardWithLabels, toCardDto } from './card-mapper';
 import { ActivityPageDto, CardDto, CreateCardDto, UpdateCardDto } from './cards.dto';
 import { mergeCustom, validateCustomValues } from './custom-values';
@@ -53,7 +54,8 @@ export class CardsService {
   async get(cardId: string): Promise<CardDto> {
     const card = await this.prisma.card.findUnique({ where: { id: cardId }, include: WITH_LABELS });
     if (!card) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
-    return toCardDto(card);
+    const counts = await dependencyCounts(this.prisma, [cardId]);
+    return toCardDto(card, counts.get(cardId));
   }
 
   create(boardId: string, actorId: string, dto: CreateCardDto): Promise<CardDto> {
@@ -94,7 +96,7 @@ export class CardsService {
           changes: { title: { from: null, to: card.title } },
         },
       });
-      const result = toCardDto(card);
+      const result = toCardDto(card, NO_DEPENDENCIES);
       events.emit({ type: 'card.created', boardId, data: { card: result } });
       return result;
     });
@@ -104,7 +106,7 @@ export class CardsService {
     return this.transactions.run(async (tx, events) => {
       const current = await tx.card.findUnique({ where: { id: cardId }, include: WITH_LABELS });
       if (!current) throw new AppException(404, 'NOT_FOUND', 'The card was not found');
-      if (current.version !== dto.version) throw this.conflict(current);
+      if (current.version !== dto.version) throw await this.conflict(tx, current);
 
       const { boardId } = current;
       const changes: Record<string, { from: unknown; to: unknown }> = {};
@@ -152,7 +154,8 @@ export class CardsService {
         const before = current.labels.map((link) => link.labelId).sort();
         note('labelIds', before, [...labelIds].sort());
       }
-      if (Object.keys(changes).length === 0) return toCardDto(current);
+      if (Object.keys(changes).length === 0)
+        return toCardDto(current, (await dependencyCounts(tx, [cardId])).get(cardId));
 
       const updated = await tx.card.updateMany({
         where: { id: cardId, version: dto.version },
@@ -160,7 +163,7 @@ export class CardsService {
       });
       if (updated.count === 0) {
         const latest = await tx.card.findUniqueOrThrow({ where: { id: cardId }, include: WITH_LABELS });
-        throw this.conflict(latest);
+        throw await this.conflict(tx, latest);
       }
       if (labelIds && changes.labelIds) {
         await tx.cardLabel.deleteMany({ where: { cardId } });
@@ -169,7 +172,10 @@ export class CardsService {
       await tx.cardActivity.create({
         data: { cardId, boardId, actorId, kind: 'updated', changes: changes as Prisma.InputJsonObject },
       });
-      const result = toCardDto(await tx.card.findUniqueOrThrow({ where: { id: cardId }, include: WITH_LABELS }));
+      const result = toCardDto(
+        await tx.card.findUniqueOrThrow({ where: { id: cardId }, include: WITH_LABELS }),
+        (await dependencyCounts(tx, [cardId])).get(cardId),
+      );
       events.emit({ type: 'card.updated', boardId, data: { card: result } });
       return result;
     });
@@ -232,9 +238,10 @@ export class CardsService {
     }
   }
 
-  private conflict(current: CardWithLabels): AppException {
+  private async conflict(tx: Tx, current: CardWithLabels): Promise<AppException> {
+    const counts = (await dependencyCounts(tx, [current.id])).get(current.id);
     return new AppException(409, 'CARD_CONFLICT', 'The card was changed by someone else', {
-      current: toCardDto(current),
+      current: toCardDto(current, counts),
     });
   }
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AppException } from '../common/errors/app-exception';
 import { PrismaService } from '../prisma/prisma.service';
+import { dependencyCounts } from '../dependencies/dependency-counts';
 import { toCardDto } from './card-mapper';
 import { ColumnCardsDto } from './column-cards.dto';
 
@@ -24,9 +25,13 @@ export class ColumnCardsService {
       include: { labels: { select: { labelId: true } } },
     });
     const page = rows.slice(0, limit);
+    const counts = await dependencyCounts(
+      this.prisma,
+      page.map((card) => card.id),
+    );
     const last = page.at(-1);
     return {
-      items: page.map(toCardDto),
+      items: page.map((card) => toCardDto(card, counts.get(card.id))),
       nextCursor: rows.length > limit && last ? Buffer.from(last.position, 'utf8').toString('base64url') : null,
     };
   }
