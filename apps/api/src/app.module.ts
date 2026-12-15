@@ -14,6 +14,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { LifecycleModule } from './lifecycle/lifecycle.module';
 import { AutomationCoreModule, AutomationModule, AutomationWorkerModule } from './automation/automation.module';
 import { BulkModule, BulkWorkerModule } from './bulk/bulk.module';
+import { ImportsModule, ImportsWorkerModule } from './imports/imports.module';
 import { MailModule } from './mail/mail.module';
 import { QueueModule } from './queue/queue.module';
 import { DependenciesModule } from './dependencies/dependencies.module';
@@ -42,7 +43,8 @@ import { PrismaModule } from './prisma/prisma.module';
     MailModule,
     AutomationCoreModule,
     AutomationModule,
-    ...(process.env.EMBEDDED_WORKER === 'true' ? [BulkWorkerModule, AutomationWorkerModule] : []),
+    ImportsModule,
+    ...(process.env.EMBEDDED_WORKER === 'true' ? [BulkWorkerModule, AutomationWorkerModule, ImportsWorkerModule] : []),
   ],
   controllers: [HealthController],
 })

@@ -55,6 +55,8 @@ export class BoardAccessGuard implements CanActivate {
         return (
           (await this.prisma.automationRule.findUnique({ where: { id }, select: { boardId: true } }))?.boardId ?? null
         );
+      case 'import':
+        return (await this.prisma.import.findUnique({ where: { id }, select: { boardId: true } }))?.boardId ?? null;
       case 'customField':
         return (
           (await this.prisma.customField.findUnique({ where: { id }, select: { boardId: true } }))?.boardId ?? null

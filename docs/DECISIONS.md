@@ -214,3 +214,15 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Deadlines.** There is no timer per card. Every 30 seconds one query finds cards whose current deadline is in the past (within the last seven days) and that have no run for that exact deadline value, so a deadline moved three times fires once, for the last value, within the minute. A queued run re-checks that the card still has that deadline when it executes.
 
 **Failures.** An action that cannot be done (full column, blockers, a missing assignee) is recorded with its message, the other actions still run, the run is marked failed and each owner of the board gets a notification. A temporary error (mail server, Redis) is retried by the queue with backoff.
+
+## CSV import and export
+
+**Import runs in the background, in batches.** The file is stored on disk, never held in memory. The owner uploads it, sees the detected delimiter, the headers and the first 20 rows, maps columns to card fields and starts it. Rows are read as a stream and written 500 at a time; each batch is one transaction that also advances the progress counter, so a restarted worker continues from the last committed row and counts stay exact. Files over 100 MB or 100,000 rows are refused before anything is written.
+
+**Bad rows never stop the import.** A row with an unknown column, a bad date or priority, a missing title or a full column (WIP limit) is stored in the report with its row number, field, reason and the original cells, and the report can be downloaded as CSV. Capacity is checked under the same column lock that moves use.
+
+**Repeating an import.** With an external key mapped and "update existing" on, a row whose key already exists updates only the fields that changed; identical rows are counted as unchanged and write nothing. Without update mode a repeated key is reported as an error, so a second upload cannot create duplicates.
+
+**Cancel.** Cancelling keeps the cards imported so far or removes them (cards created by that import only; updates to existing cards stay).
+
+**Export.** The export takes the same filters as search, reads 1,000 cards at a time in id order and writes to the response with backpressure, so memory stays flat for 50,000 cards. Every cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe, on export and on the error report.

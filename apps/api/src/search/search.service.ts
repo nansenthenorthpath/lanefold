@@ -74,6 +74,13 @@ export class SearchService {
     };
   }
 
+  async where(boardId: string, raw: Record<string, unknown>): Promise<Prisma.Sql> {
+    const fields = await this.prisma.customField.findMany({ where: { boardId } });
+    const filters = parseSearchQuery(raw, fields);
+    const queries = await this.tsqueries(filters.tokens);
+    return joinWhere(whereClauses(boardId, filters, this.clock.now().toISOString(), queries));
+  }
+
   async matchingIds(boardId: string, raw: Record<string, unknown>): Promise<string[]> {
     const fields = await this.prisma.customField.findMany({ where: { boardId } });
     const filters = parseSearchQuery(raw, fields);

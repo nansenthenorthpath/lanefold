@@ -126,6 +126,7 @@ model Card {
   version     Int            @default(1)
   archivedAt  DateTime?      @map("archived_at") @db.Timestamptz(6)
   labelIds    String[]       @default([]) @map("label_ids") @db.Uuid
+  importId    String?        @map("import_id") @db.Uuid
   checklistTotal Int         @default(0) @map("checklist_total")
   checklistDone  Int         @default(0) @map("checklist_done")
   externalId  String?        @map("external_id")
@@ -176,6 +177,18 @@ enum AutomationRunStatus {
   SKIPPED
 
   @@map("automation_run_status")
+}
+
+enum ImportStatus {
+  UPLOADED
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  ROLLED_BACK
+
+  @@map("import_status")
 }
 
 enum BulkStatus {
@@ -338,4 +351,45 @@ model AutomationRun {
   @@unique([ruleId, eventKey])
   @@index([boardId, createdAt(sort: Desc), id(sort: Desc)])
   @@map("automation_runs")
+}
+
+model Import {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId         String       @map("board_id") @db.Uuid
+  actorId         String?      @map("actor_id") @db.Uuid
+  filename        String
+  path            String
+  sizeBytes       BigInt       @map("size_bytes")
+  delimiter       String       @default(",")
+  headers         Json         @default("[]")
+  mapping         Json?
+  updateExisting  Boolean      @default(false) @map("update_existing")
+  defaultColumnId String?      @map("default_column_id") @db.Uuid
+  status          ImportStatus @default(UPLOADED)
+  cancelMode      String?      @map("cancel_mode")
+  totalRows       Int?         @map("total_rows")
+  processedRows   Int          @default(0) @map("processed_rows")
+  createdCount    Int          @default(0) @map("created_count")
+  updatedCount    Int          @default(0) @map("updated_count")
+  unchangedCount  Int          @default(0) @map("unchanged_count")
+  failedCount     Int          @default(0) @map("failed_count")
+  error           String?
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt       DateTime?    @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?    @map("finished_at") @db.Timestamptz(6)
+
+  @@index([boardId, createdAt(sort: Desc)])
+  @@map("imports")
+}
+
+model ImportError {
+  importId  String @map("import_id") @db.Uuid
+  id        BigInt @default(autoincrement())
+  rowNumber Int    @map("row_number")
+  field     String
+  reason    String
+  raw       Json
+
+  @@id([importId, id])
+  @@map("import_errors")
 }

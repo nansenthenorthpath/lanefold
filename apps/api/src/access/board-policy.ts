@@ -7,6 +7,7 @@ export const BOARD_ACTIONS = [
   'customField.manage',
   'board.manage',
   'automation.manage',
+  'import.manage',
 ] as const;
 export type BoardAction = (typeof BOARD_ACTIONS)[number];
 
@@ -17,6 +18,7 @@ const ALLOWED: Record<BoardAction, readonly BoardRole[]> = {
   'customField.manage': ['OWNER'],
   'board.manage': ['OWNER'],
   'automation.manage': ['OWNER'],
+  'import.manage': ['OWNER'],
 };
 
 export function can(role: BoardRole, action: BoardAction): boolean {
