@@ -22,7 +22,14 @@ export function Sidebar({ collapsed, onToggle, onPalette, onHelp, onNewBoard }: 
         <Link to="/" className="sidebar__brand" aria-label={t('app.name')}>
           <Logo compact={collapsed} />
         </Link>
-        <button type="button" className="icon-btn" onClick={onToggle} aria-label={collapsed ? t('nav.expand') : t('nav.collapse')} aria-expanded={!collapsed} title={`${collapsed ? t('nav.expand') : t('nav.collapse')} ([)`}>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onToggle}
+          aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
+          aria-expanded={!collapsed}
+          title={`${collapsed ? t('nav.expand') : t('nav.collapse')} ([)`}
+        >
           <Icon size={16} aria-hidden="true" />
         </button>
       </div>

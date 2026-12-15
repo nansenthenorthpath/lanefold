@@ -9,7 +9,8 @@ interface GlassProps extends HTMLAttributes<HTMLElement> {
 }
 
 const finePointer = () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Glass({ as: Tag = 'div', size = 'md', className = '', children, ...rest }: GlassProps) {
   const ref = useRef<HTMLElement | null>(null);

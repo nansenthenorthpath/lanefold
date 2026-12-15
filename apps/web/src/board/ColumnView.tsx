@@ -72,22 +72,39 @@ export function ColumnView({ column, board, canEdit, registry, insertIndex, bloc
       style={{ transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition }}
       aria-label={column.name}
     >
-      <header className="column__head" {...(canEdit ? { ...sortable.attributes, ...sortable.listeners } : {})} aria-label={canEdit ? t('board.dragColumn', { column: column.name }) : undefined}>
+      <header
+        className="column__head"
+        {...(canEdit ? { ...sortable.attributes, ...sortable.listeners } : {})}
+        aria-label={canEdit ? t('board.dragColumn', { column: column.name }) : undefined}
+      >
         <h2 className="column__name">{column.name}</h2>
         <span
           className={`wip num${full ? ' wip--full' : ''}${near ? ' wip--near' : ''}`}
-          aria-label={limited ? `${t('board.wipUsage', { count: column.cardCount, limit: column.wipLimit as number })}` : undefined}
+          aria-label={
+            limited
+              ? `${t('board.wipUsage', { count: column.cardCount, limit: column.wipLimit as number })}`
+              : undefined
+          }
         >
           {limited ? `${column.cardCount} / ${column.wipLimit}` : column.cardCount}
         </span>
         {canEdit && (
-          <button type="button" className="icon-btn icon-btn--sm column__edit" aria-label={`${t('board.editColumn')}: ${column.name}`} onClick={() => onEdit(column)} onPointerDown={(event) => event.stopPropagation()}>
+          <button
+            type="button"
+            className="icon-btn icon-btn--sm column__edit"
+            aria-label={`${t('board.editColumn')}: ${column.name}`}
+            onClick={() => onEdit(column)}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
             <Settings2 size={14} aria-hidden="true" />
           </button>
         )}
         {limited && (
           <span className="meter" aria-hidden="true">
-            <span className={`meter__fill${full ? ' is-full' : near ? ' is-near' : ''}`} style={{ width: `${Math.min(100, (column.cardCount / (column.wipLimit as number)) * 100)}%` }} />
+            <span
+              className={`meter__fill${full ? ' is-full' : near ? ' is-near' : ''}`}
+              style={{ width: `${Math.min(100, (column.cardCount / (column.wipLimit as number)) * 100)}%` }}
+            />
           </span>
         )}
       </header>

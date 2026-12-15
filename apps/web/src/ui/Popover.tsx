@@ -1,5 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Glass } from './Glass';
 import { fades, materialize, springs } from './motion';
@@ -34,13 +43,15 @@ export function Popover({ label, placement = 'bottom-start', trigger, children }
     const clamp = (value: number) => Math.min(Math.max(8, value), window.innerWidth - width - 8);
     if (placement === 'top-start') setBox({ left: clamp(rect.left), top: rect.top - 8, origin: 'bottom left' });
     else if (placement === 'right-start') setBox({ left: rect.right + 8, top: rect.top, origin: 'top left' });
-    else if (placement === 'bottom-end') setBox({ left: clamp(rect.right - width), top: rect.bottom + 8, origin: 'top right' });
+    else if (placement === 'bottom-end')
+      setBox({ left: clamp(rect.right - width), top: rect.bottom + 8, origin: 'top right' });
     else setBox({ left: clamp(rect.left), top: rect.bottom + 8, origin: 'top left' });
   }, [open, placement]);
 
   useEffect(() => {
     if (!open) return;
-    const items = () => Array.from(panel.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []);
+    const items = () =>
+      Array.from(panel.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []);
     window.requestAnimationFrame(() => items()[0]?.focus());
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node;

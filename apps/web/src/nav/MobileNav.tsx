@@ -37,11 +37,22 @@ export function TabBar({ hidden, onPalette, onDrawer }: TabBarProps) {
             </>
           );
           return item.to ? (
-            <NavLink key={item.id} to={item.to} className={`tab${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined} aria-label={badge > 0 ? `${t(item.labelKey)}, ${t('nav.unread', { count: badge })}` : undefined}>
+            <NavLink
+              key={item.id}
+              to={item.to}
+              className={`tab${active ? ' is-active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+              aria-label={badge > 0 ? `${t(item.labelKey)}, ${t('nav.unread', { count: badge })}` : undefined}
+            >
               {body}
             </NavLink>
           ) : (
-            <button key={item.id} type="button" className="tab" onClick={item.action === 'palette' ? onPalette : onDrawer}>
+            <button
+              key={item.id}
+              type="button"
+              className="tab"
+              onClick={item.action === 'palette' ? onPalette : onDrawer}
+            >
               {body}
             </button>
           );
@@ -73,7 +84,14 @@ export function Drawer({ open, onClose, onPalette, onHelp, onNewBoard }: DrawerP
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="drawer-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fades.quick} onPointerDown={onClose}>
+        <motion.div
+          className="drawer-scrim"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={fades.quick}
+          onPointerDown={onClose}
+        >
           <motion.div
             ref={panel}
             className="drawer"

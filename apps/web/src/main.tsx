@@ -31,17 +31,17 @@ createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
       <SurfaceProvider>
-      <MotionConfig reducedMotion="user">
-      <I18nProvider>
-        <QueryClientProvider client={queryClient}>
-          <ToastProvider>
-            <BrowserRouter>
-              <App />
-            </BrowserRouter>
-          </ToastProvider>
-        </QueryClientProvider>
-      </I18nProvider>
-      </MotionConfig>
+        <MotionConfig reducedMotion="user">
+          <I18nProvider>
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>
+                <BrowserRouter>
+                  <App />
+                </BrowserRouter>
+              </ToastProvider>
+            </QueryClientProvider>
+          </I18nProvider>
+        </MotionConfig>
       </SurfaceProvider>
     </ThemeProvider>
   </StrictMode>,

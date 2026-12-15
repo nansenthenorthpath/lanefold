@@ -3,8 +3,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const stylesDir = join(__dirname, '..', 'styles');
-const sheets = Object.fromEntries(readdirSync(stylesDir).filter((name) => name.endsWith('.css')).map((name) => [`../styles/${name}`, readFileSync(join(stylesDir, name), 'utf8')])) as Record<string, string>;
-const sources = import.meta.glob(['../**/*.tsx', '../**/*.ts', '!../**/*.spec.*'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const sheets = Object.fromEntries(
+  readdirSync(stylesDir)
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => [`../styles/${name}`, readFileSync(join(stylesDir, name), 'utf8')]),
+) as Record<string, string>;
+const sources = import.meta.glob(['../**/*.tsx', '../**/*.ts', '!../**/*.spec.*'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
 
 describe('glass material', () => {
   it('lets only the glass stylesheet blur what is behind an element', () => {
