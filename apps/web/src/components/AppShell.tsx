@@ -8,6 +8,7 @@ import { useGlobalShortcuts } from '../nav/shortcuts';
 import { useI18n } from '../i18n/i18n';
 import { useNotificationSocket } from '../notifications/use-notifications';
 import { useIsPhone } from '../ui/hooks';
+import { useQueryClient } from '@tanstack/react-query';
 import { NewBoardDialog } from './NewBoardDialog';
 
 const COLLAPSE_KEY = 'lanefold.sidebar';
@@ -23,6 +24,21 @@ export function AppShell() {
   const [tabsHidden, setTabsHidden] = useState(false);
   const offsets = useRef(new WeakMap<EventTarget, number>());
   useNotificationSocket();
+  const queryClient = useQueryClient();
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const up = () => {
+      setOnline(true);
+      void queryClient.invalidateQueries();
+    };
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, [queryClient]);
 
   const toggleSidebar = useCallback(() => {
     setCollapsed((value) => {
@@ -80,12 +96,36 @@ export function AppShell() {
       <a className="skip-link" href="#main">
         {t('app.skipToContent')}
       </a>
-      {!phone && <Sidebar collapsed={collapsed} onToggle={toggleSidebar} onPalette={openPalette} onHelp={openHelp} onNewBoard={newBoard} />}
+      {!phone && (
+        <Sidebar
+          collapsed={collapsed}
+          onToggle={toggleSidebar}
+          onPalette={openPalette}
+          onHelp={openHelp}
+          onNewBoard={newBoard}
+        />
+      )}
       <main id="main" className="shell__main" tabIndex={-1}>
+        {!online && (
+          <div className="offline" role="alert">
+            <span>{t('offline.banner')}</span>
+            <button type="button" className="btn btn--sm" onClick={() => setOnline(navigator.onLine)}>
+              {t('offline.retry')}
+            </button>
+          </div>
+        )}
         <Outlet context={{ openDrawer: () => setDrawer(true), openPalette }} />
       </main>
       {phone && <TabBar hidden={tabsHidden} onPalette={openPalette} onDrawer={() => setDrawer(true)} />}
-      {phone && <Drawer open={drawer} onClose={() => setDrawer(false)} onPalette={openPalette} onHelp={openHelp} onNewBoard={newBoard} />}
+      {phone && (
+        <Drawer
+          open={drawer}
+          onClose={() => setDrawer(false)}
+          onPalette={openPalette}
+          onHelp={openHelp}
+          onNewBoard={newBoard}
+        />
+      )}
       <Palette open={palette} onClose={() => setPalette(false)} onNewBoard={newBoard} />
       <ShortcutSheet open={help} onClose={() => setHelp(false)} />
       <NewBoardDialog open={creating} onClose={() => setCreating(false)} />

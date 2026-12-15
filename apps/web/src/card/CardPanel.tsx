@@ -186,7 +186,11 @@ function PanelContent({ board, card, onClose }: { board: BoardDetail; card: Card
       void client.invalidateQueries({ queryKey: ['card-activity', updated.id] });
       setBase(updated);
       form.reset(toFormValues(updated, board));
-      toast.show(t(action === 'archive' ? 'card.archived' : 'card.restored'));
+      toast.show(
+        t(action === 'archive' ? 'card.archived' : 'card.restored'),
+        'info',
+        action === 'archive' ? { undo: () => lifecycle.mutate('restore') } : {},
+      );
     },
     onError: (error) =>
       toast.show(

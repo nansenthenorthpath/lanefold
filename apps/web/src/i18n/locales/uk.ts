@@ -576,5 +576,10 @@ export const uk: Record<MessageKey, Message> = {
   'import.another': 'Імпортувати інший файл',
   'import.openBoard': 'Відкрити дошку',
   'notifications.import': 'Імпорт завершено: створено {created}, рядків з помилками {failed}.',
+  'toast.undo': 'Скасувати',
+  'toast.moved': '«{title}» переміщено в «{column}»',
+  'palette.group.cards': 'Картки цієї дошки',
+  'offline.banner': 'Немає зʼєднання. Дошка доступна лише для читання, доки воно не повернеться.',
+  'offline.retry': 'Спробувати ще',
 
 };

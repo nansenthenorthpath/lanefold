@@ -543,6 +543,11 @@ export const en = {
   'import.another': 'Import another file',
   'import.openBoard': 'Open the board',
   'notifications.import': 'Import finished: {created} cards created, {failed} rows with errors.',
+  'toast.undo': 'Undo',
+  'toast.moved': '“{title}” moved to {column}',
+  'palette.group.cards': 'Cards on this board',
+  'offline.banner': 'You are offline. The board is read-only until the connection returns.',
+  'offline.retry': 'Try again',
 } satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

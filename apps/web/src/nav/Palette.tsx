@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { CornerDownLeft, Languages, LogOut, Plus, Search, SunMoon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMatch, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { api, unwrap } from '../api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { authStore } from '../auth/auth-store';
 import { useI18n } from '../i18n/i18n';
@@ -15,7 +17,7 @@ import { useBoards } from './use-boards';
 
 interface Command {
   id: string;
-  group: 'pages' | 'boards' | 'commands';
+  group: 'cards' | 'pages' | 'boards' | 'commands';
   label: string;
   hint?: string;
   icon?: JSX.Element;
@@ -39,6 +41,24 @@ export function Palette({ open, onClose, onNewBoard }: Props) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const boardMatch = useMatch('/boards/:boardId/*');
+  const boardId = boardMatch?.params.boardId;
+  const [debounced, setDebounced] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(query.trim()), 200);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  const cardHits = useQuery({
+    queryKey: ['palette-cards', boardId, debounced],
+    enabled: open && !!boardId && debounced.length >= 2,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/boards/{boardId}/cards/search', {
+          params: { path: { boardId: boardId as string }, query: { q: debounced, limit: '6' } as never },
+        }),
+      ),
+    staleTime: 10_000,
+  });
   const previous = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -74,9 +94,27 @@ export function Palette({ open, onClose, onNewBoard }: Props) {
       },
     }));
     const actions: Command[] = [
-      { id: 'new-board', group: 'commands', label: t('boards.new'), icon: <Plus size={16} aria-hidden="true" />, run: onNewBoard },
-      { id: 'theme', group: 'commands', label: `${t('nav.theme')}: ${t(`theme.${NEXT_THEME[choice]}`)}`, icon: <SunMoon size={16} aria-hidden="true" />, run: () => setChoice(NEXT_THEME[choice]) },
-      { id: 'language', group: 'commands', label: `${t('nav.language')}: ${locale === 'uk' ? 'English' : 'Українська'}`, icon: <Languages size={16} aria-hidden="true" />, run: () => setLocale(locale === 'uk' ? 'en' : 'uk') },
+      {
+        id: 'new-board',
+        group: 'commands',
+        label: t('boards.new'),
+        icon: <Plus size={16} aria-hidden="true" />,
+        run: onNewBoard,
+      },
+      {
+        id: 'theme',
+        group: 'commands',
+        label: `${t('nav.theme')}: ${t(`theme.${NEXT_THEME[choice]}`)}`,
+        icon: <SunMoon size={16} aria-hidden="true" />,
+        run: () => setChoice(NEXT_THEME[choice]),
+      },
+      {
+        id: 'language',
+        group: 'commands',
+        label: `${t('nav.language')}: ${locale === 'uk' ? 'English' : 'Українська'}`,
+        icon: <Languages size={16} aria-hidden="true" />,
+        run: () => setLocale(locale === 'uk' ? 'en' : 'uk'),
+      },
       {
         id: 'sign-out',
         group: 'commands',
@@ -89,12 +127,21 @@ export function Palette({ open, onClose, onNewBoard }: Props) {
         },
       },
     ];
-    return [...pages, ...boardItems, ...actions];
-  }, [boards.data, choice, locale, navigate, onNewBoard, queryClient, setChoice, setLocale, t]);
+    const cards: Command[] = (cardHits.data?.items ?? []).map((card) => ({
+      id: `card-${card.card.id}`,
+      group: 'cards',
+      label: card.card.title,
+      icon: <Search size={16} aria-hidden="true" />,
+      run: () => navigate(`/boards/${boardId}?card=${card.card.id}`),
+    }));
+    return [...cards, ...pages, ...boardItems, ...actions];
+  }, [cardHits.data, boardId, boards.data, choice, locale, navigate, onNewBoard, queryClient, setChoice, setLocale, t]);
 
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return needle ? commands.filter((command) => command.label.toLowerCase().includes(needle)) : commands;
+    return needle
+      ? commands.filter((command) => command.group === 'cards' || command.label.toLowerCase().includes(needle))
+      : commands;
   }, [commands, query]);
 
   const choose = (command: Command | undefined) => {
@@ -123,7 +170,14 @@ export function Palette({ open, onClose, onNewBoard }: Props) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="palette-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fades.quick} onPointerDown={onClose}>
+        <motion.div
+          className="palette-scrim"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={fades.quick}
+          onPointerDown={onClose}
+        >
           <motion.div
             className="palette"
             role="dialog"
@@ -161,7 +215,9 @@ export function Palette({ open, onClose, onNewBoard }: Props) {
                   lastGroup = command.group;
                   return (
                     <div key={command.id} role="presentation">
-                      {heading && <div className="group-label palette__group">{t(`palette.group.${command.group}`)}</div>}
+                      {heading && (
+                        <div className="group-label palette__group">{t(`palette.group.${command.group}`)}</div>
+                      )}
                       <div
                         id={`palette-${command.id}`}
                         role="option"
@@ -173,7 +229,9 @@ export function Palette({ open, onClose, onNewBoard }: Props) {
                         {command.icon ?? <span className="menu-item__gap" />}
                         <span className="palette__label">{command.label}</span>
                         {command.hint && <kbd className="nav-item__key">{command.hint}</kbd>}
-                        {position === index && <CornerDownLeft size={13} aria-hidden="true" className="palette__enter" />}
+                        {position === index && (
+                          <CornerDownLeft size={13} aria-hidden="true" className="palette__enter" />
+                        )}
                       </div>
                     </div>
                   );

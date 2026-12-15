@@ -23,6 +23,23 @@ beforeEach(() => {
   authStore.signOut();
 });
 
+const summary = (overrides: Record<string, unknown> = {}) => ({
+  id: 'b1',
+  name: 'Roadmap',
+  role: 'OWNER',
+  memberCount: 3,
+  columns: [
+    { name: 'To do', cardCount: 4, wipLimit: null, isDone: false },
+    { name: 'Done', cardCount: 2, wipLimit: null, isDone: true },
+  ],
+  cardCount: 6,
+  wipAlert: false,
+  lastActivityAt: null,
+  ...overrides,
+});
+
+const signIn = () => authStore.signIn('token', { id: 'u1', email: 'o@lanefold.test', name: 'Olena' });
+
 describe('login page', () => {
   it('asks for both fields before sending anything', async () => {
     renderPage(<LoginPage />);
@@ -60,42 +77,47 @@ describe('login page', () => {
 
   it('switches to Ukrainian', async () => {
     renderPage(<LoginPage />);
-    await userEvent.selectOptions(screen.getByLabelText('Language'), 'uk');
+    await userEvent.click(screen.getByRole('radio', { name: 'UK' }));
     expect(await screen.findByRole('heading', { name: 'Вхід до Lanefold' })).toBeInTheDocument();
   });
 });
 
 describe('boards page', () => {
+  beforeEach(signIn);
+
   it('shows a loading state, then the boards with role and member count', async () => {
-    calls.get.mockResolvedValue([{ id: 'b1', name: 'Roadmap', role: 'OWNER', memberCount: 3 }]);
+    calls.get.mockResolvedValue([summary()]);
     renderPage(<BoardsPage />);
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Roadmap/ })).toHaveAttribute('href', '/boards/b1');
     expect(screen.getByText('Owner')).toBeInTheDocument();
-    expect(screen.getByText('3 members')).toBeInTheDocument();
+    expect(screen.getByText('6 cards')).toBeInTheDocument();
+    expect(screen.getByText('1 board')).toBeInTheDocument();
   });
 
   it('shows an empty state with a way to create a board', async () => {
     calls.get.mockResolvedValue([]);
     renderPage(<BoardsPage />);
-    expect(await screen.findByText('No boards yet')).toBeInTheDocument();
+    expect(await screen.findByText('Create your first board to start planning work in lanes.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'New board' }).length).toBeGreaterThan(0);
   });
 
   it('shows an error state and retries', async () => {
     calls.get.mockRejectedValueOnce(new ApiError(0, 'NETWORK', 'down'));
-    calls.get.mockResolvedValueOnce([{ id: 'b1', name: 'Back again', role: 'VIEWER', memberCount: 1 }]);
+    calls.get.mockResolvedValueOnce([summary({ name: 'Back again', role: 'VIEWER' })]);
     renderPage(<BoardsPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Back again')).toBeInTheDocument();
   });
 
-  it('uses Ukrainian plural forms for members', async () => {
+  it('uses Ukrainian plural forms for the board and card counts', async () => {
     window.localStorage.setItem('lanefold.locale', 'uk');
-    calls.get.mockResolvedValue([{ id: 'b1', name: 'Дошка', role: 'EDITOR', memberCount: 2 }]);
+    calls.get.mockResolvedValue([summary({ name: 'Дошка', role: 'EDITOR', cardCount: 22 }), summary({ id: 'b2', name: 'Друга', cardCount: 5 })]);
     renderPage(<BoardsPage />);
-    expect(await screen.findByText('2 учасники')).toBeInTheDocument();
+    expect(await screen.findByText('2 дошки')).toBeInTheDocument();
+    expect(screen.getByText('22 картки')).toBeInTheDocument();
+    expect(screen.getByText('5 карток')).toBeInTheDocument();
     expect(screen.getByText('Редактор')).toBeInTheDocument();
   });
 

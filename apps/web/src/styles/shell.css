@@ -514,3 +514,17 @@
   gap: var(--s-2);
   margin-top: var(--s-6);
 }
+
+.offline {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  background: var(--amber-soft);
+  color: var(--text-1);
+  font-size: var(--fs-13);
+}

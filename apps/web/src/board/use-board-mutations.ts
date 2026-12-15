@@ -15,6 +15,7 @@ import {
   type Card,
   type Column,
   type ColumnCards,
+  flatten,
 } from './board-cache';
 
 const columnKey = (columnId: string) => ['column-cards', columnId];
@@ -23,6 +24,7 @@ export interface MoveInput {
   card: Card;
   toColumnId: string;
   afterId: string | null | undefined;
+  silent?: boolean;
 }
 
 export function useErrorMessage(boardColumns: Column[] = []) {
@@ -49,9 +51,11 @@ export function useErrorMessage(boardColumns: Column[] = []) {
 export function useMoveCard(boardId: string, columns: Column[], onSettled: () => void) {
   const client = useQueryClient();
   const toast = useToast();
+  const { t } = useI18n();
   const message = useErrorMessage(columns);
+  const undo: { mutate: (input: MoveInput) => void } = { mutate: (input) => mutation.mutate(input) };
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ card, toColumnId, afterId }: MoveInput) =>
       unwrap(
         api.POST('/api/cards/{id}/move', {
@@ -62,7 +66,10 @@ export function useMoveCard(boardId: string, columns: Column[], onSettled: () =>
     onMutate: async ({ card, toColumnId, afterId }) => {
       const from = card.columnId as string;
       await client.cancelQueries({ queryKey: ['column-cards'] });
+      const before = flatten(client.getQueryData<ColumnCards>(columnKey(from)));
+      const index = before.findIndex((item) => item.id === card.id);
       const snapshot = {
+        previousAfter: index > 0 ? (before[index - 1]?.id ?? null) : null,
         from: client.getQueryData<ColumnCards>(columnKey(from)),
         to: client.getQueryData<ColumnCards>(columnKey(toColumnId)),
         board: client.getQueryData<BoardDetail>(['board', boardId]),
@@ -87,10 +94,22 @@ export function useMoveCard(boardId: string, columns: Column[], onSettled: () =>
       }
       toast.show(message(error, toColumnId), 'error');
     },
-    onSuccess: (moved) => {
+    onSuccess: (moved, variables, snapshot) => {
       client.setQueryData<ColumnCards>(columnKey(moved.columnId as string), (data) =>
         data ? patchCard(data, moved.id, moved) : data,
       );
+      if (!variables.silent && snapshot) {
+        const target = columns.find((column) => column.id === moved.columnId)?.name ?? '';
+        toast.show(t('toast.moved', { title: moved.title, column: target }), 'info', {
+          undo: () =>
+            undo.mutate({
+              card: moved,
+              toColumnId: variables.card.columnId as string,
+              afterId: snapshot.previousAfter,
+              silent: true,
+            }),
+        });
+      }
       if (moved.blocks > 0) {
         void unwrap(api.GET('/api/cards/{id}/dependencies', { params: { path: { id: moved.id } } }))
           .then((related) =>
@@ -105,6 +124,7 @@ export function useMoveCard(boardId: string, columns: Column[], onSettled: () =>
     },
     onSettled,
   });
+  return mutation;
 }
 
 export function useCreateCard(boardId: string, columns: Column[]) {
