@@ -12,5 +12,5 @@ export default defineConfig({
       '/socket.io': { target, ws: true },
     },
   },
-  test: { environment: 'jsdom', globals: true },
+  test: { environment: 'jsdom', globals: true, setupFiles: ['./src/test/setup.ts'] },
 });
