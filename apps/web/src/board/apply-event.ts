@@ -114,4 +114,5 @@ export function applyBoardEvent(client: QueryClient, event: BoardEvent, hooks: H
     default:
       break;
   }
+  if (event.type.startsWith('card.')) void client.invalidateQueries({ queryKey: ['search', boardId] });
 }

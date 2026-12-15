@@ -14,8 +14,13 @@ import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordin
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
+import { FacetPanel } from '../search/FacetPanel';
+import { ResultsView } from '../search/ResultsView';
+import { SearchBar } from '../search/SearchBar';
+import { clearFilters, isFiltering, parseState, toParams, type SearchState } from '../search/search-state';
+import { useSearch } from '../search/use-search';
 import { useI18n } from '../i18n/i18n';
 import { afterIdFor, dropIndex, flatten, isFull, type BoardDetail, type Card, type Column } from './board-cache';
 import { CardTile } from './CardTile';
@@ -40,6 +45,13 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const client = useQueryClient();
   const canEdit = board.role !== 'VIEWER';
   const gate = useMemo(() => new EventGate(), []);
+  const [params, setParams] = useSearchParams();
+  const searchState = useMemo(() => parseState(params), [params]);
+  const updateSearch = useCallback((next: SearchState) => setParams(toParams(next), { replace: true }), [setParams]);
+  const filtering = isFiltering(searchState);
+  const listMode = searchState.view === 'list' || filtering;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const search = useSearch(board.id, searchState, listMode || filtersOpen);
   const [active, setActive] = useState<Active | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const [dialog, setDialog] = useState<{ column: Column | null } | null>(null);
@@ -178,37 +190,62 @@ export function BoardView({ board }: { board: BoardDetail }) {
         )}
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={onDragStart}
-        onDragMove={onDragMove}
-        onDragEnd={onDragEnd}
-        onDragCancel={onDragCancel}
-      >
-        <SortableContext
-          items={board.columns.map((column) => `col:${column.id}`)}
-          strategy={horizontalListSortingStrategy}
-        >
-          <div className="columns">
-            {board.columns.map((column) => (
-              <ColumnView
-                key={column.id}
-                column={column}
-                board={board}
-                canEdit={canEdit}
-                registry={registry}
-                insertIndex={hover?.columnId === column.id && !blockedFor(column.id) ? hover.index : null}
-                blocked={blockedFor(column.id)}
-                onEdit={(target) => setDialog({ column: target })}
-              />
-            ))}
-          </div>
-        </SortableContext>
-        <DragOverlay dropAnimation={null}>
-          {active?.type === 'card' ? <CardTile card={active.card} board={board} draggable={false} overlay /> : null}
-        </DragOverlay>
-      </DndContext>
+      <SearchBar
+        state={searchState}
+        effectiveView={listMode ? 'list' : 'board'}
+        filtersOpen={filtersOpen}
+        onFiltersToggle={() => setFiltersOpen((open) => !open)}
+        onChange={(next) => updateSearch(next.view === 'board' && filtering ? clearFilters(next) : next)}
+      />
+
+      <div className={`board-layout${filtersOpen ? ' board-layout--facets' : ''}`}>
+        {filtersOpen && (
+          <FacetPanel
+            board={board}
+            state={searchState}
+            facets={search.data?.pages[0]?.facets}
+            onChange={updateSearch}
+          />
+        )}
+        <div className="board-main">
+          {listMode && <ResultsView board={board} state={searchState} search={search} onChange={updateSearch} />}
+          {!listMode && (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={onDragStart}
+              onDragMove={onDragMove}
+              onDragEnd={onDragEnd}
+              onDragCancel={onDragCancel}
+            >
+              <SortableContext
+                items={board.columns.map((column) => `col:${column.id}`)}
+                strategy={horizontalListSortingStrategy}
+              >
+                <div className="columns">
+                  {board.columns.map((column) => (
+                    <ColumnView
+                      key={column.id}
+                      column={column}
+                      board={board}
+                      canEdit={canEdit}
+                      registry={registry}
+                      insertIndex={hover?.columnId === column.id && !blockedFor(column.id) ? hover.index : null}
+                      blocked={blockedFor(column.id)}
+                      onEdit={(target) => setDialog({ column: target })}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+              <DragOverlay dropAnimation={null}>
+                {active?.type === 'card' ? (
+                  <CardTile card={active.card} board={board} draggable={false} overlay />
+                ) : null}
+              </DragOverlay>
+            </DndContext>
+          )}
+        </div>
+      </div>
 
       <ColumnDialog
         boardId={board.id}
