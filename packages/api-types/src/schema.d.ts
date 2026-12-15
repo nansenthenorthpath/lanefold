@@ -180,6 +180,22 @@ export interface paths {
         patch: operations["CardsController_update"];
         trace?: never;
     };
+    "/api/cards/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CardsController_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards/{id}/activity": {
         parameters: {
             query?: never;
@@ -393,6 +409,15 @@ export interface components {
             custom?: {
                 [key: string]: unknown;
             };
+        };
+        MoveCardDto: {
+            /** Format: uuid */
+            columnId: string;
+            /**
+             * Format: uuid
+             * @description Place the card after this card; null puts it first; omitted puts it last
+             */
+            afterId?: Record<string, never> | null;
         };
         ActivityItemDto: {
             /** Format: uuid */
@@ -886,6 +911,38 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateCardDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDto"];
+                };
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CardsController_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveCardDto"];
             };
         };
         responses: {
