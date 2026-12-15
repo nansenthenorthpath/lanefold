@@ -3,8 +3,29 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { Redis } from 'ioredis';
+import { AccessModule } from './access/access.module';
+import { BulkWorkerModule } from './bulk/bulk.module';
+import { CommonModule } from './common/common.module';
+import { parseEnv } from './config/env';
+import { NotificationsModule } from './notifications/notifications.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { QueueModule } from './queue/queue.module';
+import { RealtimeModule } from './realtime/realtime.module';
+import { SearchModule } from './search/search.module';
 
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true })] })
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, validate: (raw) => parseEnv(raw) }),
+    CommonModule,
+    PrismaModule,
+    RealtimeModule,
+    AccessModule,
+    NotificationsModule,
+    QueueModule,
+    SearchModule,
+    BulkWorkerModule,
+  ],
+})
 class WorkerModule {}
 
 async function bootstrap(): Promise<void> {

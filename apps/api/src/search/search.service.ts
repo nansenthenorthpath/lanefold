@@ -74,6 +74,17 @@ export class SearchService {
     };
   }
 
+  async matchingIds(boardId: string, raw: Record<string, unknown>): Promise<string[]> {
+    const fields = await this.prisma.customField.findMany({ where: { boardId } });
+    const filters = parseSearchQuery(raw, fields);
+    const queries = await this.tsqueries(filters.tokens);
+    const where = joinWhere(whereClauses(boardId, filters, this.clock.now().toISOString(), queries));
+    const rows = await this.prisma.$queryRaw<
+      { id: string }[]
+    >`SELECT c.id::text AS id FROM cards c ${where} ORDER BY c.id`;
+    return rows.map((row) => row.id);
+  }
+
   private async tsqueries(tokens: string[]): Promise<TsQueries> {
     const result = new Map<string, string>();
     for (const token of tokens) {
