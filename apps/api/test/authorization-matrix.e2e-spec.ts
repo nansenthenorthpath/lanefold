@@ -17,6 +17,7 @@ interface Fixture {
   itemId: string;
   commentId: string;
   notificationId: string;
+  savedFilterId: string;
   jobId: string;
   ruleId: string;
   importId: string;
@@ -335,6 +336,36 @@ const routes: Route[] = [
   },
   {
     method: 'get',
+    path: '/api/boards/:boardId/saved-filters',
+    need: 'read',
+    url: (f) => `/api/boards/${f.boardId}/saved-filters`,
+  },
+  {
+    method: 'post',
+    path: '/api/boards/:boardId/saved-filters',
+    need: 'read',
+    url: (f) => `/api/boards/${f.boardId}/saved-filters`,
+    body: () => ({ name: 'Matrix filter', query: { q: 'card' } }),
+    success: 201,
+  },
+  {
+    method: 'patch',
+    path: '/api/saved-filters/:id',
+    need: 'authenticated',
+    url: (f) => `/api/saved-filters/${f.savedFilterId}`,
+    body: () => ({ name: 'Renamed' }),
+    privateTo: 'editor',
+  },
+  {
+    method: 'delete',
+    path: '/api/saved-filters/:id',
+    need: 'authenticated',
+    url: (f) => `/api/saved-filters/${f.savedFilterId}`,
+    success: 204,
+    privateTo: 'editor',
+  },
+  {
+    method: 'get',
     path: '/api/boards/:boardId/cards/search',
     need: 'read',
     url: (f) => `/api/boards/${f.boardId}/cards/search?q=card`,
@@ -403,6 +434,9 @@ describe('authorization matrix', () => {
         summary: {},
       },
     });
+    const savedFilter = await ctx.prisma.savedFilter.create({
+      data: { boardId: board.id, userId: users.editor.id, name: 'Mine', query: { q: 'card' } },
+    });
     const job = await ctx.prisma.bulkJob.create({
       data: { boardId: board.id, actorId: users.owner.id, action: { type: 'archive' }, status: 'COMPLETED' },
     });
@@ -436,6 +470,7 @@ describe('authorization matrix', () => {
       itemId: item.id,
       commentId: comment.id,
       notificationId: notification.id,
+      savedFilterId: savedFilter.id,
       jobId: job.id,
       ruleId: automationRule.id,
       importId: importRow.id,

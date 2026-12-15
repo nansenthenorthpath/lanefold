@@ -8,6 +8,7 @@ import { CommonModule } from './common/common.module';
 import { parseEnv } from './config/env';
 import { HealthController } from './health.controller';
 import { SearchModule } from './search/search.module';
+import { SavedFiltersModule } from './saved-filters/saved-filters.module';
 import { ChecklistModule } from './checklist/checklist.module';
 import { CommentsModule } from './comments/comments.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -37,6 +38,7 @@ import { PrismaModule } from './prisma/prisma.module';
     SearchModule,
     DependenciesModule,
     ChecklistModule,
+    SavedFiltersModule,
     CommentsModule,
     NotificationsModule,
     LifecycleModule,

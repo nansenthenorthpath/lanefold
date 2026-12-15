@@ -495,3 +495,49 @@
   color: var(--text-1);
   font-size: var(--fs-13);
 }
+
+.saved__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 var(--s-3);
+  padding: 0;
+  list-style: none;
+}
+.saved__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  border-radius: var(--r-control);
+}
+.saved__row.is-active {
+  background: var(--accent-soft);
+}
+.saved__apply {
+  flex: 1;
+  min-width: 0;
+  padding: 5px var(--s-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--fs-13);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.saved__form {
+  display: flex;
+  gap: var(--s-2);
+}
+.saved__input {
+  flex: 1;
+  min-width: 0;
+}
+.saved__note {
+  margin: var(--s-2) 0;
+  color: var(--text-3);
+  font-size: var(--fs-12);
+}

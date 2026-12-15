@@ -233,6 +233,20 @@ model CardDependency {
   @@map("card_dependencies")
 }
 
+model SavedFilter {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boardId   String   @map("board_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  query     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([boardId, userId, name])
+  @@index([boardId, userId, createdAt])
+  @@map("saved_filters")
+}
+
 model ChecklistItem {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   cardId    String   @map("card_id") @db.Uuid
