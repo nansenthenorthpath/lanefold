@@ -1,14 +1,13 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { DIGEST_QUEUE } from './digest.constants';
 import { DigestProcessor } from './digest.processor';
 import { DigestService } from './digest.service';
-
-export const DIGEST_QUEUE = 'digest';
 
 @Module({
   imports: [BullModule.registerQueue({ name: DIGEST_QUEUE })],
   providers: [DigestService],
-  exports: [DigestService],
+  exports: [DigestService, BullModule],
 })
 export class DigestModule {}
 

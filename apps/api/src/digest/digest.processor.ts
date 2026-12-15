@@ -2,7 +2,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { OnModuleInit } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { DigestService } from './digest.service';
-import { DIGEST_QUEUE } from './digest.module';
+import { DIGEST_QUEUE } from './digest.constants';
 
 export const DIGEST_EVERY_MS = 60_000;
 
