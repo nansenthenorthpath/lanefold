@@ -32,15 +32,25 @@ export function SettingsPage() {
       <h1 className="visually-hidden">{t('nav.settings')}</h1>
       <div className="screen__body settings">
         <section className="settings__group" aria-labelledby="set-profile">
-          <h2 id="set-profile" className="group-label">{t('settings.profile')}</h2>
+          <h2 id="set-profile" className="group-label">
+            {t('settings.profile')}
+          </h2>
           <dl className="facts">
-            <div><dt>{t('settings.name')}</dt><dd>{me.data?.name ?? '…'}</dd></div>
-            <div><dt>{t('login.email')}</dt><dd>{me.data?.email ?? '…'}</dd></div>
+            <div>
+              <dt>{t('settings.name')}</dt>
+              <dd>{me.data?.name ?? '…'}</dd>
+            </div>
+            <div>
+              <dt>{t('login.email')}</dt>
+              <dd>{me.data?.email ?? '…'}</dd>
+            </div>
           </dl>
         </section>
 
         <section className="settings__group" aria-labelledby="set-look">
-          <h2 id="set-look" className="group-label">{t('settings.appearance')}</h2>
+          <h2 id="set-look" className="group-label">
+            {t('settings.appearance')}
+          </h2>
           <div className="setting">
             <label htmlFor="set-language">{t('nav.language')}</label>
             <select
@@ -54,7 +64,9 @@ export function SettingsPage() {
               }}
             >
               {LOCALES.map((code) => (
-                <option key={code} value={code}>{code === 'uk' ? 'Українська' : 'English'}</option>
+                <option key={code} value={code}>
+                  {code === 'uk' ? 'Українська' : 'English'}
+                </option>
               ))}
             </select>
           </div>
@@ -62,7 +74,14 @@ export function SettingsPage() {
             <span id="set-theme">{t('nav.theme')}</span>
             <div className="segmented" role="radiogroup" aria-labelledby="set-theme">
               {themes.map((id) => (
-                <button key={id} type="button" role="radio" aria-checked={choice === id} className={`segmented__item${choice === id ? ' is-on' : ''}`} onClick={() => setChoice(id)}>
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={choice === id}
+                  className={`segmented__item${choice === id ? ' is-on' : ''}`}
+                  onClick={() => setChoice(id)}
+                >
                   {t(`theme.${id}`)}
                 </button>
               ))}
@@ -72,7 +91,14 @@ export function SettingsPage() {
             <span id="set-surface">{t('settings.surface')}</span>
             <div className="segmented" role="radiogroup" aria-labelledby="set-surface">
               {surfaces.map((id) => (
-                <button key={id} type="button" role="radio" aria-checked={style === id} className={`segmented__item${style === id ? ' is-on' : ''}`} onClick={() => setStyle(id)}>
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={style === id}
+                  className={`segmented__item${style === id ? ' is-on' : ''}`}
+                  onClick={() => setStyle(id)}
+                >
                   {t(`surface.${id}`)}
                 </button>
               ))}
@@ -82,7 +108,9 @@ export function SettingsPage() {
         </section>
 
         <section className="settings__group" aria-labelledby="set-digest">
-          <h2 id="set-digest" className="group-label">{t('settings.digest')}</h2>
+          <h2 id="set-digest" className="group-label">
+            {t('settings.digest')}
+          </h2>
           <div className="setting setting--row">
             <label htmlFor="set-digest-on">{t('settings.digestOn')}</label>
             <input
@@ -97,14 +125,26 @@ export function SettingsPage() {
           </div>
           <div className="setting">
             <label htmlFor="set-zone">{t('settings.timeZone')}</label>
-            <select id="set-zone" className="select" value={me.data?.timeZone ?? ''} disabled={!me.data || save.isPending} onChange={(event) => save.mutate({ timeZone: event.target.value })}>
+            <select
+              id="set-zone"
+              className="select"
+              value={me.data?.timeZone ?? ''}
+              disabled={!me.data || save.isPending}
+              onChange={(event) => save.mutate({ timeZone: event.target.value })}
+            >
               {zones.map((zone) => (
-                <option key={zone} value={zone}>{zone}</option>
+                <option key={zone} value={zone}>
+                  {zone}
+                </option>
               ))}
             </select>
             <p className="setting__hint">{t('settings.timeZoneHint')}</p>
           </div>
-          {save.isError && <div className="form-alert" role="alert">{t('error.generic')}</div>}
+          {save.isError && (
+            <div className="form-alert" role="alert">
+              {t('error.generic')}
+            </div>
+          )}
         </section>
       </div>
     </div>

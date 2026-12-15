@@ -54,7 +54,7 @@ export class ExportService {
     response.setHeader('Content-Type', 'text/csv; charset=utf-8');
     response.setHeader('Content-Disposition', 'attachment; filename="cards.csv"');
     response.setHeader('Cache-Control', 'no-store');
-    await this.write(response, '﻿' + stringify([header]));
+    await this.write(response, '\uFEFF' + stringify([header]));
 
     let after: string | null = null;
     for (;;) {

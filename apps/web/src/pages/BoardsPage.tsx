@@ -45,12 +45,20 @@ export function BoardsPage() {
             onChange={(event) => setFilter(event.target.value)}
           />
         </div>
-        <span className="screen__stat num">{boards.isSuccess ? t('boards.count', { count: boards.data.length }) : ''}</span>
+        <span className="screen__stat num">
+          {boards.isSuccess ? t('boards.count', { count: boards.data.length }) : ''}
+        </span>
       </div>
       <div className="screen__body">
-        {boards.isError && <ErrorState title={t('boards.error.title')} error={boards.error} onRetry={() => void boards.refetch()} />}
+        {boards.isError && (
+          <ErrorState title={t('boards.error.title')} error={boards.error} onRetry={() => void boards.refetch()} />
+        )}
         {!boards.isError && (
-          <div className="bgrid" role={boards.isPending ? 'status' : undefined} aria-label={boards.isPending ? t('common.loading') : undefined}>
+          <div
+            className="bgrid"
+            role={boards.isPending ? 'status' : undefined}
+            aria-label={boards.isPending ? t('common.loading') : undefined}
+          >
             <button type="button" className="bt bt--new" onClick={() => setCreating(true)}>
               <Plus size={18} aria-hidden="true" />
               <span>{t('boards.new')}</span>
@@ -71,14 +79,21 @@ export function BoardsPage() {
                     <span className="bt__head">
                       <span className="tree-dot" style={{ background: boardColor(board.id) }} aria-hidden="true" />
                       <span className="bt__name">{board.name}</span>
-                      {board.wipAlert && <span className="wip-dot" role="img" aria-label={t('nav.wipAlert')} title={t('nav.wipAlert')} />}
+                      {board.wipAlert && (
+                        <span className="wip-dot" role="img" aria-label={t('nav.wipAlert')} title={t('nav.wipAlert')} />
+                      )}
                     </span>
                     <span className="bt__columns" aria-hidden="true">
                       {board.columns.map((column, index) => {
                         const full = column.wipLimit !== null && column.cardCount >= column.wipLimit;
-                        const ratio = column.wipLimit ? Math.min(1, column.cardCount / column.wipLimit) : Math.min(1, column.cardCount / 40);
+                        const ratio = column.wipLimit
+                          ? Math.min(1, column.cardCount / column.wipLimit)
+                          : Math.min(1, column.cardCount / 40);
                         return (
-                          <span key={`${column.name}-${index}`} className={`mini${column.isDone ? ' is-done' : ''}${full ? ' is-full' : ''}`}>
+                          <span
+                            key={`${column.name}-${index}`}
+                            className={`mini${column.isDone ? ' is-done' : ''}${full ? ' is-full' : ''}`}
+                          >
                             <span className="mini__fill" style={{ height: `${Math.max(12, ratio * 100)}%` }} />
                           </span>
                         );
@@ -87,12 +102,18 @@ export function BoardsPage() {
                     <span className="bt__meta">
                       <span className="num">{t('board.cards', { count: board.cardCount })}</span>
                       <span>{t(roleLabelKey(board.role))}</span>
-                      {board.lastActivityAt && (
-                        <RelativeTime value={board.lastActivityAt} />
-                      )}
+                      {board.lastActivityAt && <RelativeTime value={board.lastActivityAt} />}
                     </span>
                   </Link>
-                  <button type="button" className={`bt__pin${isPinned ? ' is-pinned' : ''}`} onClick={() => togglePin(board.id)} aria-pressed={isPinned} aria-label={isPinned ? t('nav.unpinNamed', { name: board.name }) : t('nav.pinNamed', { name: board.name })}>
+                  <button
+                    type="button"
+                    className={`bt__pin${isPinned ? ' is-pinned' : ''}`}
+                    onClick={() => togglePin(board.id)}
+                    aria-pressed={isPinned}
+                    aria-label={
+                      isPinned ? t('nav.unpinNamed', { name: board.name }) : t('nav.pinNamed', { name: board.name })
+                    }
+                  >
                     <PinGlyph filled={isPinned} />
                   </button>
                 </div>
@@ -100,7 +121,9 @@ export function BoardsPage() {
             })}
           </div>
         )}
-        {boards.isSuccess && boards.data.length > 0 && shown.length === 0 && <p className="empty__body">{t('boards.noMatch', { query: filter })}</p>}
+        {boards.isSuccess && boards.data.length > 0 && shown.length === 0 && (
+          <p className="empty__body">{t('boards.noMatch', { query: filter })}</p>
+        )}
         {boards.isSuccess && boards.data.length === 0 && <p className="empty__body">{t('boards.empty.body')}</p>}
       </div>
       <NewBoardDialog open={creating} onClose={() => setCreating(false)} />
@@ -110,7 +133,17 @@ export function BoardsPage() {
 
 function PinGlyph({ filled }: { filled: boolean }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z" />
     </svg>
   );

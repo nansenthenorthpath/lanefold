@@ -94,3 +94,25 @@ export async function dragTo(
   await page.waitForTimeout(120);
   await page.mouse.up();
 }
+
+export const mainNav = (page: Page) => page.getByRole('navigation', { name: /Main navigation|Головна навігація/ });
+
+export async function openInbox(page: Page): Promise<void> {
+  await mainNav(page).getByRole('link', { name: /Inbox|Вхідні/ }).click();
+  await page.getByRole('heading', { level: 1, name: /Inbox|Вхідні/ }).waitFor();
+}
+
+export async function unreadCount(page: Page): Promise<number> {
+  const text = (await mainNav(page).getByRole('link', { name: /Inbox|Вхідні/ }).textContent()) ?? '';
+  return Number(text.match(/\d+/)?.[0] ?? 0);
+}
+
+export async function openAutomations(page: Page): Promise<void> {
+  const link = page.getByRole('link', { name: 'Automations' });
+  if (await link.count()) {
+    await link.first().click();
+    return;
+  }
+  await page.getByRole('button', { name: 'More board actions' }).click();
+  await page.getByRole('menuitem', { name: 'Automations' }).click();
+}

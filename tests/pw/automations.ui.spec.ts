@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addCards, createFixture, openBoard, OWNER, signInAs, token } from './support/api';
+import { openAutomations, openInbox, addCards, createFixture, openBoard, OWNER, signInAs, token } from './support/api';
 
 const EDITOR = 'daniel.carter@lanefold.test';
 
@@ -27,7 +27,7 @@ test('builds a rule in the interface, runs it in the background and shows it in 
   try {
     await signInAs(page, OWNER);
     await openBoard(page, fixture.boardId);
-    await page.getByRole('link', { name: 'Automations' }).click();
+    await openAutomations(page);
     await page.getByRole('button', { name: 'New rule' }).click();
     const dialog = page.getByRole('dialog', { name: 'New rule' });
     await dialog.getByLabel('Rule name').fill('Wrap up');
@@ -98,10 +98,8 @@ test('shows a failed run in the log and tells the owner in the notification list
     await page.getByLabel('Filter by result').selectOption('SUCCESS');
     await expect(page.getByText('Nothing has run yet.')).toBeVisible();
 
-    await page.getByRole('button', { name: /Open notifications/ }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'Notifications' }).getByText(/Automation «Push to full column» failed/),
-    ).toBeVisible();
+    await openInbox(page);
+    await expect(page.getByText(/Automation «Push to full column» failed/)).toBeVisible();
   } finally {
     await fixture.cleanup();
   }

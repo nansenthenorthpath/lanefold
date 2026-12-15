@@ -51,8 +51,7 @@ export const CardTile = memo(function CardTile({ card, board, draggable, overlay
           </span>
         )}
         {labels.slice(0, 2).map((label) => (
-          <span key={label.id} className="ct__label">
-            <span className="ct__dot" style={{ background: label.color }} />
+          <span key={label.id} className="ct__label" style={{ ['--tint' as string]: label.color }}>
             {label.name}
           </span>
         ))}

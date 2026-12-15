@@ -41,7 +41,7 @@ test('shows validation and a wrong-password message', async ({ page }) => {
 test('lists the seeded boards and opens a board with WIP usage', async ({ page }) => {
   await signIn(page);
   await expect(page.getByRole('link', { name: /Product roadmap/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Website redesign/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Mobile release/ })).toBeVisible();
   await page.screenshot({ path: `test-results/boards-${test.info().project.name}.png` });
   await page.getByRole('link', { name: /Product roadmap/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Product roadmap' })).toBeVisible();
@@ -59,17 +59,30 @@ test('shows the 404 page for an unknown address', async ({ page }) => {
   await page.screenshot({ path: `test-results/not-found-${test.info().project.name}.png` });
 });
 
-test('switches the language and the theme and remembers both', async ({ page }) => {
+test('switches the language and the theme in settings and remembers both after a reload', async ({ page }) => {
   await signIn(page);
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/settings');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
   await page.getByLabel('Language').selectOption('uk');
-  await expect(page.getByRole('heading', { level: 1, name: 'Дошки' })).toBeVisible();
-  await page.getByRole('button', { name: /Тема|Theme/ }).click();
-  await page.getByRole('button', { name: /Тема|Theme/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Темна' }).first().click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Вхід до Lanefold' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('signs out from the account menu and lands on the sign-in page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the account menu lives in the drawer on a phone');
+  await signIn(page);
+  await page.getByRole('button', { name: /Account:/ }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Sign in to Lanefold' })).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('creates a board from the dialog', async ({ page, request }) => {

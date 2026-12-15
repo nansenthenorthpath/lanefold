@@ -314,6 +314,9 @@ kbd.nav-item__key {
   }
 }
 .toast {
+  position: relative;
+  overflow: hidden;
+  animation: toast-in 0.28s var(--ease-out);
   display: flex;
   align-items: center;
   gap: var(--s-3);
@@ -346,4 +349,30 @@ kbd.nav-item__key {
   font-family: var(--font-mono);
   font-size: var(--fs-12);
   opacity: 0.7;
+}
+
+.toast__life {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--accent);
+  opacity: 0.5;
+  transform-origin: left;
+  animation: toast-life var(--life, 5s) linear forwards;
+}
+.toast--error .toast__life {
+  background: var(--red);
+}
+@keyframes toast-life {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
 }

@@ -581,5 +581,6 @@ export const uk: Record<MessageKey, Message> = {
   'palette.group.cards': 'Картки цієї дошки',
   'offline.banner': 'Немає зʼєднання. Дошка доступна лише для читання, доки воно не повернеться.',
   'offline.retry': 'Спробувати ще',
+  'preview.label': 'Приклад дошки. Перетягуйте картки між колонками.',
 
 };
