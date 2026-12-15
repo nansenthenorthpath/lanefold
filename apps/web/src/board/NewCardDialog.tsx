@@ -36,11 +36,24 @@ export function NewCardDialog({ board, open, onClose }: { board: BoardDetail; op
       <form onSubmit={submit}>
         <div className="field">
           <label htmlFor="new-card-title">{t('board.cardTitle')}</label>
-          <input id="new-card-title" className="input" autoFocus maxLength={300} value={title} placeholder={t('board.cardTitlePlaceholder')} onChange={(event) => setTitle(event.target.value)} />
+          <input
+            id="new-card-title"
+            className="input"
+            autoFocus
+            maxLength={300}
+            value={title}
+            placeholder={t('board.cardTitlePlaceholder')}
+            onChange={(event) => setTitle(event.target.value)}
+          />
         </div>
         <div className="field">
           <label htmlFor="new-card-column">{t('board.column')}</label>
-          <select id="new-card-column" className="select" value={columnId} onChange={(event) => setColumnId(event.target.value)}>
+          <select
+            id="new-card-column"
+            className="select"
+            value={columnId}
+            onChange={(event) => setColumnId(event.target.value)}
+          >
             {board.columns.map((column) => (
               <option key={column.id} value={column.id}>
                 {column.name}

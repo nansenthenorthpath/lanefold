@@ -43,12 +43,9 @@ export function createStore<T>(key: string, fallback: T) {
       listeners.forEach((listener) => listener());
     },
     use: () =>
-      useSyncExternalStore(
-        (listener) => {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-        read,
-      ),
+      useSyncExternalStore((listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      }, read),
   };
 }

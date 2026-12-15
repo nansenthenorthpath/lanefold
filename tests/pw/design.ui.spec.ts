@@ -104,9 +104,13 @@ test.describe('design system and navigation', () => {
 
   test('glass stays on the floating layer and within the surface budget', async ({ page }) => {
     const limit = phone(page) ? 3 : 4;
-    await page.getByRole('link', { name: /Mobile release/ }).first().click().catch(async () => {
-      await go(page, '/boards/00000000-0000-4000-8000-000000000002');
-    });
+    await page
+      .getByRole('link', { name: /Mobile release/ })
+      .first()
+      .click()
+      .catch(async () => {
+        await go(page, '/boards/00000000-0000-4000-8000-000000000002');
+      });
     await expect(page.locator('.toolbar-capsule')).toBeVisible();
     const visibleGlass = () => page.locator('.glass:visible').count();
     expect(await visibleGlass()).toBeLessThanOrEqual(limit);
@@ -119,7 +123,11 @@ test.describe('design system and navigation', () => {
   });
 
   test('solid surfaces replace the blur for the Solid setting and for higher contrast', async ({ page }) => {
-    const blur = () => page.locator('.glass').first().evaluate((node) => getComputedStyle(node).backdropFilter);
+    const blur = () =>
+      page
+        .locator('.glass')
+        .first()
+        .evaluate((node) => getComputedStyle(node).backdropFilter);
     expect(await blur()).toContain('blur');
     await page.evaluate(() => {
       window.localStorage.setItem('lanefold.surface', 'solid');
@@ -135,7 +143,10 @@ test.describe('design system and navigation', () => {
 
   test('reduced motion switches animation and transitions off', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const seconds = await page.locator('.glass').first().evaluate((node) => getComputedStyle(node).transitionDuration);
+    const seconds = await page
+      .locator('.glass')
+      .first()
+      .evaluate((node) => getComputedStyle(node).transitionDuration);
     expect(parseFloat(seconds)).toBeLessThan(0.01);
   });
 
@@ -200,7 +211,8 @@ test.describe('capture and forgiveness', () => {
       data.setData('text', 'Second card\nThird card\n\nFourth card');
       node.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     });
-    for (const title of ['Second card', 'Third card', 'Fourth card']) await expect(todo.getByRole('button', { name: new RegExp(title) })).toBeVisible();
+    for (const title of ['Second card', 'Third card', 'Fourth card'])
+      await expect(todo.getByRole('button', { name: new RegExp(title) })).toBeVisible();
   });
 
   test('a move can be undone from the toast and with Z', async ({ page, request }) => {
@@ -213,8 +225,26 @@ test.describe('capture and forgiveness', () => {
     await page.keyboard.press('Space');
     const toast = page.getByRole('status').filter({ hasText: 'moved to Doing' });
     await expect(toast).toBeVisible();
-    await expect.poll(async () => ((await (await request.get(`/api/cards/${cardId}`, { headers: fixture.headers })).json()) as { columnId: string }).columnId).toBe(fixture.columns[1]?.id);
+    await expect
+      .poll(
+        async () =>
+          (
+            (await (await request.get(`/api/cards/${cardId}`, { headers: fixture.headers })).json()) as {
+              columnId: string;
+            }
+          ).columnId,
+      )
+      .toBe(fixture.columns[1]?.id);
     await page.keyboard.press('z');
-    await expect.poll(async () => ((await (await request.get(`/api/cards/${cardId}`, { headers: fixture.headers })).json()) as { columnId: string }).columnId).toBe(fixture.columns[0]?.id);
+    await expect
+      .poll(
+        async () =>
+          (
+            (await (await request.get(`/api/cards/${cardId}`, { headers: fixture.headers })).json()) as {
+              columnId: string;
+            }
+          ).columnId,
+      )
+      .toBe(fixture.columns[0]?.id);
   });
 });

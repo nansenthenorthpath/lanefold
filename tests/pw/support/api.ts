@@ -66,10 +66,10 @@ export async function addCards(
 
 export async function signInAs(page: Page, email: string): Promise<void> {
   await page.goto('/login');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('heading', { level: 1, name: 'Boards' }).waitFor();
+  await page.locator('input[type=email]').fill(email);
+  await page.locator('input[type=password]').fill(PASSWORD);
+  await page.locator('form button[type=submit]').click();
+  await page.getByRole('navigation', { name: /Main navigation|Головна навігація/ }).waitFor();
 }
 
 export async function openBoard(page: Page, boardId: string): Promise<void> {
@@ -98,13 +98,18 @@ export async function dragTo(
 export const mainNav = (page: Page) => page.getByRole('navigation', { name: /Main navigation|Головна навігація/ });
 
 export async function openInbox(page: Page): Promise<void> {
-  await mainNav(page).getByRole('link', { name: /Inbox|Вхідні/ }).click();
+  await mainNav(page)
+    .getByRole('link', { name: /Inbox|Вхідні/ })
+    .click();
   await page.getByRole('heading', { level: 1, name: /Inbox|Вхідні/ }).waitFor();
 }
 
 export async function unreadCount(page: Page): Promise<number> {
-  const text = (await mainNav(page).getByRole('link', { name: /Inbox|Вхідні/ }).textContent()) ?? '';
-  return Number(text.match(/\d+/)?.[0] ?? 0);
+  const badge = mainNav(page)
+    .getByRole('link', { name: /Inbox|Вхідні/ })
+    .locator('.nav-badge');
+  if ((await badge.count()) === 0) return 0;
+  return Number(((await badge.textContent()) ?? '').match(/\d+/)?.[0] ?? 0);
 }
 
 export async function openAutomations(page: Page): Promise<void> {

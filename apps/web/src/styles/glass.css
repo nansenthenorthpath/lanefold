@@ -4,7 +4,10 @@
   background: var(--glass-fill);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-highlight);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 var(--glass-highlight);
 }
 
 .glass--sm {
@@ -20,7 +23,11 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(240px circle at var(--glass-x, 50%) var(--glass-y, 0%), rgb(255 255 255 / 0.1), transparent 70%);
+  background: radial-gradient(
+    240px circle at var(--glass-x, 50%) var(--glass-y, 0%),
+    rgb(255 255 255 / 0.1),
+    transparent 70%
+  );
   opacity: var(--glass-spec, 0);
   transition: opacity 0.2s var(--ease-out);
 }
