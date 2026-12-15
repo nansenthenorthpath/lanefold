@@ -15,6 +15,8 @@ const USERS = [
   ['oliver.kane@lanefold.test', 'Oliver Kane'],
   ['sophia.morgan@lanefold.test', 'Sophia Morgan'],
   ['daniel.carter@lanefold.test', 'Daniel Carter'],
+  ['emma.walker@lanefold.test', 'Emma Walker'],
+  ['liam.foster@lanefold.test', 'Liam Foster'],
 ] as const;
 
 const RENAMED_FROM: Record<string, string> = {
@@ -77,6 +79,8 @@ const BOARDS = [
       [3, 'EDITOR'],
       [4, 'EDITOR'],
       [5, 'VIEWER'],
+      [8, 'EDITOR'],
+      [9, 'EDITOR'],
     ],
     columns: [
       ['New', null, false],
