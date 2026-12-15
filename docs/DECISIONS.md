@@ -86,3 +86,11 @@ Final numbers on the real schema are recorded in the README when Phase 4 is done
 **Creating cards.** The column row is locked (`FOR UPDATE`) while the WIP limit is checked, so two simultaneous creates cannot both take the last slot; the database CHECK stays as the final backstop. New cards go to the end of the column.
 
 **Custom fields.** Values are validated against the board's field definitions (type, select options, real calendar dates) and `null` clears a value. Deleting a field removes its key from every card of the board in the same transaction.
+
+## 2026-12-15 — Moving cards: one row, locks in a fixed order
+
+**Decision.** A move rewrites only the moved card. The new key is generated between the two neighbours (fractional index), and only when keys grow past 24 characters is the column respread in one statement. Locks are taken card first, then the source and target columns in id order, so two moves can never wait on each other in a cycle; the test crosses ten cards each way at the same time. The WIP count is checked under the target column lock and the database CHECK stays as a backstop. Reordering inside a column is always allowed, even in a full one.
+
+**Moves and versions.** A move ignores the card's version and does not bump it, so dragging a card never makes someone's open edit conflict. Two simultaneous moves of one card serialise on the card lock and the later one wins. Moves are recorded in history (`moved`), with the old and new column, or the old and new key for a reorder.
+
+**Trade-off.** Every move briefly locks one or two column rows, so moves into the same column are serialised. At the expected load this is far cheaper than renumbering the column.
