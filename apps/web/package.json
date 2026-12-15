@@ -31,6 +31,7 @@
     "@lanefold/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-virtual": "^3.14.34",
+    "lucide-react": "^1.91.0",
     "openapi-fetch": "^0.17.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

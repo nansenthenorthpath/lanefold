@@ -1,5 +1,5 @@
 import { applyDecorators, SetMetadata, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiForbiddenResponse, ApiParam } from '@nestjs/swagger';
 import { BoardAction } from './board-policy';
 import { BoardAccessGuard } from './board-access.guard';
 
@@ -19,6 +19,7 @@ export function BoardAccess(action: BoardAction, source: BoardSource = 'board', 
     SetMetadata(BOARD_ACCESS, meta),
     UseGuards(BoardAccessGuard),
     ApiBearerAuth(),
+    ApiParam({ name: meta.param, format: 'uuid' }),
     ApiForbiddenResponse({ description: 'The user has no access to this board or the role is too low' }),
   );
 }

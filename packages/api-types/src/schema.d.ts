@@ -244,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{boardId}/cards/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SearchController_run"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -441,6 +457,40 @@ export interface components {
             type: "TEXT" | "NUMBER" | "SELECT" | "DATE";
             options?: string[];
         };
+        HighlightDto: {
+            /** @description Start and end offsets in the title */
+            title: number[][];
+            /** @description A short piece of the description around the first match */
+            snippet: string;
+            snippetRanges: number[][];
+        };
+        SearchItemDto: {
+            card: components["schemas"]["CardDto"];
+            highlight: components["schemas"]["HighlightDto"];
+        };
+        FacetValueDto: {
+            /** @description A user id, label id, priority or option; "none" means unassigned */
+            value: string;
+            count: number;
+        };
+        FacetsDto: {
+            assignee: components["schemas"]["FacetValueDto"][];
+            priority: components["schemas"]["FacetValueDto"][];
+            label: components["schemas"]["FacetValueDto"][];
+            custom: {
+                [key: string]: components["schemas"]["FacetValueDto"][];
+            };
+        };
+        SearchResultDto: {
+            items: components["schemas"]["SearchItemDto"][];
+            total: number;
+            facets: components["schemas"]["FacetsDto"];
+            nextCursor: string | null;
+            /** @description The moment the result set is frozen at; cards created later are not included */
+            asOf: string;
+            /** @enum {string} */
+            sort: "relevance" | "recent";
+        };
     };
     responses: never;
     parameters: never;
@@ -557,7 +607,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                boardId: unknown;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -731,7 +783,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                boardId: unknown;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -819,7 +873,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                boardId: unknown;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -995,7 +1051,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                boardId: unknown;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1037,6 +1095,49 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The user has no access to this board or the role is too low */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SearchController_run: {
+        parameters: {
+            query?: {
+                cursor?: unknown;
+                limit?: unknown;
+                /** @description "true" includes archived cards */
+                archived?: unknown;
+                deadlineTo?: unknown;
+                deadlineFrom?: unknown;
+                /** @description Comma-separated label ids */
+                label?: unknown;
+                /** @description Comma-separated priorities */
+                priority?: unknown;
+                /** @description Comma-separated user ids or "none" */
+                assignee?: unknown;
+                /** @description Words to find in the title and description */
+                q?: unknown;
+            };
+            header?: never;
+            path: {
+                boardId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResultDto"];
+                };
             };
             /** @description The user has no access to this board or the role is too low */
             403: {
