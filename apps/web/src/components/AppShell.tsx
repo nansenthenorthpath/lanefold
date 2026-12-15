@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { authStore, useSession } from '../auth/auth-store';
 import { useI18n } from '../i18n/i18n';
+import { NotificationBell } from '../notifications/NotificationBell';
 import { Logo } from './Logo';
 import { Preferences } from './Preferences';
 
@@ -29,6 +30,7 @@ export function AppShell() {
         </Link>
         <div className="topbar__spacer" />
         <Preferences />
+        <NotificationBell />
         {user && <span className="topbar__user">{user.name}</span>}
         <button type="button" className="btn btn--ghost" onClick={signOut} aria-label={t('nav.signOut')}>
           <LogOut size={16} aria-hidden="true" />
