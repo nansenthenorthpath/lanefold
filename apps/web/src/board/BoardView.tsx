@@ -103,6 +103,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const search = useSearch(board.id, searchState, listMode || filtersOpen);
   const [active, setActive] = useState<Active | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
+  const [announcement, setAnnouncement] = useState('');
   const [dialog, setDialog] = useState<{ column: Column | null } | null>(null);
   const [newCard, setNewCard] = useState(false);
   usePageTitle(board.name);
@@ -164,10 +165,25 @@ export function BoardView({ board }: { board: BoardDetail }) {
     return null;
   }, []);
 
+  const columnName = (columnId: string | null) => board.columns.find((item) => item.id === columnId)?.name ?? '';
+
   const blockedFor = (columnId: string): boolean => {
     if (active?.type !== 'card') return false;
     const column = board.columns.find((item) => item.id === columnId);
     return !!column && column.id !== active.card.columnId && isFull(column);
+  };
+
+  const placeOf = (card: Card, target: Hover) => {
+    const column = board.columns.find((item) => item.id === target.columnId);
+    const items = entries.current.get(target.columnId)?.items() ?? [];
+    const siblings = items.filter((item) => item.id !== card.id).length;
+    const current = items.findIndex((item) => item.id === card.id);
+    const insert = current !== -1 && current < target.index ? target.index - 1 : target.index;
+    return {
+      column: column?.name ?? '',
+      position: Math.min(insert, siblings) + 1,
+      total: siblings + 1,
+    };
   };
 
   const onDragStart = (event: DragStartEvent) => {
@@ -175,12 +191,33 @@ export function BoardView({ board }: { board: BoardDetail }) {
     if (!data) return;
     gate.hold();
     setActive(data);
+    if (data.type === 'column') {
+      setAnnouncement(t('dnd.columnPicked', { column: data.column.name }));
+      return;
+    }
+    const home = entries.current.get(data.card.columnId as string)?.items() ?? [];
+    const origin = {
+      columnId: data.card.columnId as string,
+      index: Math.max(
+        0,
+        home.findIndex((item) => item.id === data.card.id),
+      ),
+    };
+    setAnnouncement(t('dnd.pickedUp', { title: data.card.title, ...placeOf(data.card, origin) }));
   };
 
   const onDragMove = (event: DragMoveEvent) => {
     if (active?.type !== 'card') return;
     const next = locate(event);
+    const changed = hover?.columnId !== next?.columnId || hover?.index !== next?.index;
     setHover((current) => (current?.columnId === next?.columnId && current?.index === next?.index ? current : next));
+    if (changed && next) {
+      setAnnouncement(
+        blockedFor(next.columnId)
+          ? t('dnd.blocked', { column: columnName(next.columnId) })
+          : t('dnd.over', { title: active.card.title, ...placeOf(active.card, next) }),
+      );
+    }
   };
 
   const finish = () => {
@@ -194,6 +231,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
       const overId = event.over?.id;
       finish();
       gate.release();
+      setAnnouncement(t('dnd.columnDropped', { column: data.column.name }));
       if (typeof overId !== 'string' || overId === event.active.id) return;
       const ids = board.columns.map((column) => `col:${column.id}`);
       const from = ids.indexOf(String(event.active.id));
@@ -216,7 +254,12 @@ export function BoardView({ board }: { board: BoardDetail }) {
     const column = target ? board.columns.find((item) => item.id === target.columnId) : undefined;
     if (!target || !column || (column.id !== card.columnId && isFull(column))) {
       gate.release();
-      if (target && column && isFull(column)) toast.show(t('toast.wipFull', { column: column.name }), 'error');
+      if (target && column && isFull(column)) {
+        toast.show(t('toast.wipFull', { column: column.name }), 'error');
+        setAnnouncement(t('dnd.rejected', { title: card.title, column: column.name }));
+      } else {
+        setAnnouncement(t('dnd.cancelled', { title: card.title, column: columnName(card.columnId) }));
+      }
       return;
     }
 
@@ -233,12 +276,17 @@ export function BoardView({ board }: { board: BoardDetail }) {
     const unchanged = column.id === card.columnId && current === insert;
     if (unchanged) {
       gate.release();
+      setAnnouncement(t('dnd.cancelled', { title: card.title, column: columnName(card.columnId) }));
       return;
     }
+    setAnnouncement(t('dnd.dropped', { title: card.title, ...placeOf(card, target) }));
     move.mutate({ card, toColumnId: column.id, afterId });
   };
 
   const onDragCancel = () => {
+    if (active?.type === 'card') {
+      setAnnouncement(t('dnd.cancelled', { title: active.card.title, column: columnName(active.card.columnId) }));
+    }
     finish();
     gate.release();
   };
@@ -246,6 +294,15 @@ export function BoardView({ board }: { board: BoardDetail }) {
   return (
     <div className="board-screen" data-inspector={cardId ? 'open' : 'closed'}>
       <h1 className="visually-hidden">{board.name}</h1>
+      <div
+        className="visually-hidden"
+        role="status"
+        aria-live="assertive"
+        aria-atomic="true"
+        data-testid="drag-announcer"
+      >
+        {announcement}
+      </div>
       <BoardToolbar
         board={board}
         state={searchState}
@@ -334,6 +391,15 @@ export function BoardView({ board }: { board: BoardDetail }) {
           {!listMode && (
             <DndContext
               sensors={sensors}
+              accessibility={{
+                screenReaderInstructions: { draggable: t('dnd.instructions') },
+                announcements: {
+                  onDragStart: () => undefined,
+                  onDragOver: () => undefined,
+                  onDragEnd: () => undefined,
+                  onDragCancel: () => undefined,
+                },
+              }}
               collisionDetection={closestCenter}
               onDragStart={onDragStart}
               onDragMove={onDragMove}
