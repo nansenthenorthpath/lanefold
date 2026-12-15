@@ -5,6 +5,7 @@ import { CardsModule } from './cards/cards.module';
 import { BoardsModule } from './boards/boards.module';
 import { AuthModule } from './auth/auth.module';
 import { CommonModule } from './common/common.module';
+import { RateLimitModule } from './common/rate-limit.module';
 import { parseEnv } from './config/env';
 import { HealthController } from './health.controller';
 import { SearchModule } from './search/search.module';
@@ -28,6 +29,7 @@ import { PrismaModule } from './prisma/prisma.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: (raw) => parseEnv(raw) }),
     CommonModule,
+    RateLimitModule,
     PrismaModule,
     AuthModule,
     AccessModule,

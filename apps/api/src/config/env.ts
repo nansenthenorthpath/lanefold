@@ -12,6 +12,11 @@ const envSchema = z.object({
   APP_URL: z.string().default('http://localhost:5173'),
   MAIL_FROM: z.string().default('Lanefold <no-reply@lanefold.local>'),
   UPLOAD_DIR: z.string().default('./uploads'),
+  RATE_LIMIT_ENABLED: z.enum(['true', 'false']).default('true'),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(600),
+  LOGIN_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  BODY_LIMIT: z.string().default('256kb'),
+  LOG_REQUESTS: z.enum(['true', 'false']).default('true'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:8080'),
 });
 
