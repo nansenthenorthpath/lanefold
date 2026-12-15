@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
+import { ToastProvider } from './components/Toast';
 import { I18nProvider } from './i18n/i18n';
 import { ThemeProvider } from './theme/theme';
 import './styles/tokens.css';
@@ -20,9 +21,11 @@ createRoot(root).render(
     <ThemeProvider>
       <I18nProvider>
         <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
+          <ToastProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </ToastProvider>
         </QueryClientProvider>
       </I18nProvider>
     </ThemeProvider>

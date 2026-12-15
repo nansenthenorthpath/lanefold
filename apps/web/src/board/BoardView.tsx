@@ -1,0 +1,223 @@
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n/i18n';
+import { afterIdFor, dropIndex, flatten, isFull, type BoardDetail, type Card, type Column } from './board-cache';
+import { CardTile } from './CardTile';
+import { ColumnDialog } from './ColumnDialog';
+import { ColumnView, type ColumnRegistry } from './ColumnView';
+import { BODY_PADDING, ITEM_SIZE } from './constants';
+import { EventGate } from './event-gate';
+import { useMoveCard, useReorderColumn } from './use-board-mutations';
+import { useBoardSocket } from './use-board-socket';
+
+interface Hover {
+  columnId: string;
+  index: number;
+}
+
+type Active = { type: 'card'; card: Card } | { type: 'column'; column: Column };
+
+export function BoardView({ board }: { board: BoardDetail }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const canEdit = board.role !== 'VIEWER';
+  const gate = useMemo(() => new EventGate(), []);
+  const [active, setActive] = useState<Active | null>(null);
+  const [hover, setHover] = useState<Hover | null>(null);
+  const [dialog, setDialog] = useState<{ column: Column | null } | null>(null);
+  const entries = useRef(new Map<string, { element: HTMLElement; items: () => Card[]; hasMore: () => boolean }>());
+
+  const registry = useMemo<ColumnRegistry>(
+    () => ({
+      register: (columnId, entry) => {
+        if (entry) entries.current.set(columnId, entry);
+        else entries.current.delete(columnId);
+      },
+    }),
+    [],
+  );
+
+  const onRevoked = useCallback(() => {
+    toast.show(t('board.revoked'), 'error');
+    client.removeQueries({ queryKey: ['board', board.id] });
+    navigate('/', { replace: true });
+  }, [board.id, client, navigate, t, toast]);
+  useBoardSocket(board.id, gate, onRevoked);
+
+  const move = useMoveCard(board.id, board.columns, () => gate.release());
+  const reorder = useReorderColumn(board.id);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const locate = useCallback((event: DragMoveEvent | DragEndEvent): Hover | null => {
+    const rect = event.active.rect.current.translated;
+    if (!rect) return null;
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    for (const [columnId, entry] of entries.current) {
+      const box = entry.element.getBoundingClientRect();
+      if (centerX < box.left || centerX > box.right) continue;
+      const offset = centerY - box.top + entry.element.scrollTop - BODY_PADDING;
+      return { columnId, index: dropIndex(offset, ITEM_SIZE, entry.items().length) };
+    }
+    return null;
+  }, []);
+
+  const blockedFor = (columnId: string): boolean => {
+    if (active?.type !== 'card') return false;
+    const column = board.columns.find((item) => item.id === columnId);
+    return !!column && column.id !== active.card.columnId && isFull(column);
+  };
+
+  const onDragStart = (event: DragStartEvent) => {
+    const data = event.active.data.current as Active | undefined;
+    if (!data) return;
+    gate.hold();
+    setActive(data);
+  };
+
+  const onDragMove = (event: DragMoveEvent) => {
+    if (active?.type !== 'card') return;
+    const next = locate(event);
+    setHover((current) => (current?.columnId === next?.columnId && current?.index === next?.index ? current : next));
+  };
+
+  const finish = () => {
+    setActive(null);
+    setHover(null);
+  };
+
+  const onDragEnd = (event: DragEndEvent) => {
+    const data = event.active.data.current as Active | undefined;
+    if (data?.type === 'column') {
+      const overId = event.over?.id;
+      finish();
+      gate.release();
+      if (typeof overId !== 'string' || overId === event.active.id) return;
+      const ids = board.columns.map((column) => `col:${column.id}`);
+      const from = ids.indexOf(String(event.active.id));
+      const to = ids.indexOf(overId);
+      if (from === -1 || to === -1) return;
+      const without = board.columns.filter((column) => `col:${column.id}` !== event.active.id);
+      const after = to > from ? without[to - 1] : without[to - 1];
+      reorder.mutate({ columnId: data.column.id, afterId: after?.id ?? null });
+      return;
+    }
+    if (data?.type !== 'card') {
+      finish();
+      gate.release();
+      return;
+    }
+
+    const target = locate(event);
+    finish();
+    const card = data.card;
+    const column = target ? board.columns.find((item) => item.id === target.columnId) : undefined;
+    if (!target || !column || (column.id !== card.columnId && isFull(column))) {
+      gate.release();
+      if (target && column && isFull(column)) toast.show(t('toast.wipFull', { column: column.name }), 'error');
+      return;
+    }
+
+    const entry = entries.current.get(target.columnId);
+    const siblings = flatten({
+      pages: [{ items: entry?.items() ?? [], nextCursor: null }],
+      pageParams: [undefined],
+    }).filter((item) => item.id !== card.id);
+    const current = (entry?.items() ?? []).findIndex((item) => item.id === card.id);
+    const insert =
+      column.id === card.columnId && current !== -1 && current < target.index ? target.index - 1 : target.index;
+    const atEnd = insert >= siblings.length && !entry?.hasMore();
+    const afterId = atEnd ? undefined : afterIdFor(siblings, insert);
+    const unchanged = column.id === card.columnId && current === insert;
+    if (unchanged) {
+      gate.release();
+      return;
+    }
+    move.mutate({ card, toColumnId: column.id, afterId });
+  };
+
+  const onDragCancel = () => {
+    finish();
+    gate.release();
+  };
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{board.name}</h1>
+          <p>{t('board.columns', { count: board.columns.length })}</p>
+        </div>
+        {canEdit && (
+          <button type="button" className="btn" onClick={() => setDialog({ column: null })}>
+            <Plus size={16} aria-hidden="true" />
+            <span>{t('board.addColumn')}</span>
+          </button>
+        )}
+      </div>
+
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={onDragStart}
+        onDragMove={onDragMove}
+        onDragEnd={onDragEnd}
+        onDragCancel={onDragCancel}
+      >
+        <SortableContext
+          items={board.columns.map((column) => `col:${column.id}`)}
+          strategy={horizontalListSortingStrategy}
+        >
+          <div className="columns">
+            {board.columns.map((column) => (
+              <ColumnView
+                key={column.id}
+                column={column}
+                board={board}
+                canEdit={canEdit}
+                registry={registry}
+                insertIndex={hover?.columnId === column.id && !blockedFor(column.id) ? hover.index : null}
+                blocked={blockedFor(column.id)}
+                onEdit={(target) => setDialog({ column: target })}
+              />
+            ))}
+          </div>
+        </SortableContext>
+        <DragOverlay dropAnimation={null}>
+          {active?.type === 'card' ? <CardTile card={active.card} board={board} draggable={false} overlay /> : null}
+        </DragOverlay>
+      </DndContext>
+
+      <ColumnDialog
+        boardId={board.id}
+        columns={board.columns}
+        open={dialog !== null}
+        column={dialog?.column ?? null}
+        isOwner={board.role === 'OWNER'}
+        onClose={() => setDialog(null)}
+      />
+    </>
+  );
+}
