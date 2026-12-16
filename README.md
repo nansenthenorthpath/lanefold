@@ -210,7 +210,7 @@ Method and the history of what made search fast are in [docs/DECISIONS.md](docs/
 
 ## Testing
 
-Unit, API end-to-end (real PostgreSQL and Redis through Testcontainers), and browser tests (Playwright with axe accessibility checks). The twelve mandatory behaviours and where each is tested are listed in [docs/TESTING.md](docs/TESTING.md), together with the mutation checks that prove the key tests fail when the behaviour breaks.
+Unit, API end-to-end (real PostgreSQL and Redis through Testcontainers), and browser tests (Playwright with axe accessibility checks). The twelve mandatory behaviours and where each is tested are listed in [docs/TESTING.md](docs/TESTING.md), together with the mutation checks that prove the key tests fail when the behaviour breaks. Every requirement of the brief is traced to its code and its proof in [docs/SPEC-TRACE.md](docs/SPEC-TRACE.md).
 
 ## Not done
 
