@@ -33,7 +33,7 @@ test('opens a board from the list with the keyboard', async ({ page }) => {
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.keyboard.press('Enter');
-  const link = page.getByRole('link', { name: /Product roadmap/ });
+  const link = page.locator('a.bt__link', { hasText: 'Product roadmap' });
   await expect(link).toBeVisible();
   await link.focus();
   await page.keyboard.press('Enter');

@@ -44,7 +44,7 @@ test.describe('design system and navigation', () => {
   });
 
   test('document titles follow the language', async ({ page }) => {
-    await page.evaluate(() => window.localStorage.setItem('lanefold.locale', 'uk'));
+    await setLocale(page, 'uk');
     await page.reload();
     for (const route of ROUTES) {
       await go(page, route.path);
@@ -85,6 +85,7 @@ test.describe('design system and navigation', () => {
     const palette = page.getByRole('dialog', { name: 'Search and commands' });
     await expect(palette).toBeVisible();
     await page.keyboard.type('Mobile');
+    await expect(palette.getByRole('option').first()).toContainText('Mobile');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/boards\//);
     await expect(palette).toBeHidden();
@@ -160,7 +161,7 @@ test.describe('design system and navigation', () => {
   });
 
   test('the Ukrainian interface has no leftover English labels in the navigation', async ({ page }) => {
-    await page.evaluate(() => window.localStorage.setItem('lanefold.locale', 'uk'));
+    await setLocale(page, 'uk');
     await page.reload();
     const nav = page.getByRole('navigation', { name: 'Головна навігація' });
     const text = (await nav.allInnerTexts()).join(' ');
@@ -221,7 +222,9 @@ test.describe('capture and forgiveness', () => {
     const card = page.getByRole('button', { name: /Ship the release notes/ });
     await card.focus();
     await page.keyboard.press('Space');
+    await page.waitForTimeout(150);
     await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(150);
     await page.keyboard.press('Space');
     const toast = page.getByRole('status').filter({ hasText: 'moved to Doing' });
     await expect(toast).toBeVisible();
