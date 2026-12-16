@@ -149,9 +149,7 @@ export class RegistrationService implements OnModuleInit {
 
   private async notifyExisting(user: User): Promise<string | null> {
     if (!user.emailVerifiedAt) return this.issue(user);
-    await this.deliver(
-      accountExistsMail({ to: user.email, name: user.name, locale: user.locale, appUrl: this.appUrl }),
-    );
+    void this.deliver(accountExistsMail({ to: user.email, name: user.name, locale: user.locale, appUrl: this.appUrl }));
     return null;
   }
 
@@ -178,7 +176,7 @@ export class RegistrationService implements OnModuleInit {
         },
       }),
     ]);
-    await this.deliver(
+    void this.deliver(
       verificationMail({
         to: user.email,
         name: user.name,
