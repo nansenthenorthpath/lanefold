@@ -2,12 +2,12 @@
 
 Four layers, all runnable from the repository root.
 
-| Layer          | Command                                                  | What it covers                                                                                                                        |
-| -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit           | `pnpm test`                                              | pure rules: ordering keys, digest schedule, automation logic, search query parsing, cycle detection, web hooks and components         |
-| API end-to-end | `pnpm test:e2e`                                          | the real application against a throw-away PostgreSQL and Redis (Testcontainers): rules, concurrency, authorization, queues, real time |
-| Browser        | `pnpm test:pw`                                           | Playwright against the built API and the Vite app, desktop and 390 px phone, with axe accessibility checks                            |
-| Performance    | `scripts/bench-search.ts` | Latency of search, board load and moves on 48,000 cards                                      |
+| Layer          | Command                   | What it covers                                                                                                                        |
+| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit           | `pnpm test`               | pure rules: ordering keys, digest schedule, automation logic, search query parsing, cycle detection, web hooks and components         |
+| API end-to-end | `pnpm test:e2e`           | the real application against a throw-away PostgreSQL and Redis (Testcontainers): rules, concurrency, authorization, queues, real time |
+| Browser        | `pnpm test:pw`            | Playwright against the built API and the Vite app, desktop and 390 px phone, with axe accessibility checks                            |
+| Performance    | `scripts/bench-search.ts` | Latency of search, board load and moves on 48,000 cards                                                                               |
 
 Docker must be running for the API end-to-end suite and for Playwright (it uses the compose database).
 
@@ -52,3 +52,15 @@ For items 2, 3, 6 and 10 the behaviour was broken in the code and the matching t
 | 10   | event key of the deadline trigger made unique per sweep                                        | 2 end-to-end tests failed            |
 
 The sources were restored after each run.
+
+## Final run
+
+Run on `main` before tagging 1.0.0, on a laptop with Docker:
+
+| Step                          | Result                                                              |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `pnpm lint`, `pnpm typecheck` | clean                                                               |
+| `pnpm test`                   | 119 API and 110 web unit tests passed                               |
+| `pnpm test:e2e`               | 30 files, 644 tests passed                                          |
+| `pnpm test:pw`                | 187 passed, 34 skipped (desktop-only or phone-only cases), 0 failed |
+| `scripts/bench-search.ts`     | every scenario within 150 ms at p95 (see README)                    |
