@@ -158,6 +158,32 @@ describe('cards', () => {
       expect(card.version).toBe(2);
     });
 
+    it('saves nothing when the history entry cannot be written', async () => {
+      const { boardId, columnId } = await setup();
+      const created = (await createCard(boardId, columnId).expect(201)).body;
+      const fn = `fail_history_${created.id.replace(/-/g, '')}`;
+      await ctx.prisma.$executeRawUnsafe(
+        `CREATE FUNCTION ${fn}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'history unavailable'; END $$`,
+      );
+      await ctx.prisma.$executeRawUnsafe(
+        `CREATE TRIGGER ${fn} BEFORE INSERT ON card_activity FOR EACH ROW WHEN (NEW.card_id = '${created.id}'::uuid) EXECUTE FUNCTION ${fn}()`,
+      );
+      try {
+        const response = await api()
+          .patch(`/api/cards/${created.id}`)
+          .set(as(editor))
+          .send({ version: 1, title: 'Renamed' });
+        expect(response.status).toBeGreaterThanOrEqual(500);
+      } finally {
+        await ctx.prisma.$executeRawUnsafe(`DROP TRIGGER ${fn} ON card_activity`);
+        await ctx.prisma.$executeRawUnsafe(`DROP FUNCTION ${fn}()`);
+      }
+      const card = await ctx.prisma.card.findUniqueOrThrow({ where: { id: created.id } });
+      expect(card).toMatchObject({ title: 'Card', version: 1 });
+      const activity = await api().get(`/api/cards/${created.id}/activity`).set(as(editor)).expect(200);
+      expect(activity.body.items).toHaveLength(1);
+    });
+
     it('requires a version', async () => {
       const { boardId, columnId } = await setup();
       const created = (await createCard(boardId, columnId).expect(201)).body;
