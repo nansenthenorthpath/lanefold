@@ -51,7 +51,10 @@ export class RealtimeServer implements OnApplicationBootstrap, OnModuleDestroy {
     this.io.on('connection', (socket) => this.onConnection(socket));
 
     this.subscriber = this.redis.subscriber();
-    void this.subscriber.subscribe(EVENTS_CHANNEL);
+    this.subscriber.subscribe(EVENTS_CHANNEL).catch((error: unknown) => {
+      if (!this.closing)
+        this.logger.error(`Could not subscribe to events: ${error instanceof Error ? error.message : 'unknown error'}`);
+    });
     this.subscriber.on('message', (_channel, raw) => void this.deliver(raw));
     this.sweeper = setInterval(() => void this.safely(() => this.sweep()), SWEEP_MS);
   }
