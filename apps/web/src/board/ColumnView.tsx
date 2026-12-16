@@ -72,22 +72,24 @@ export function ColumnView({ column, board, canEdit, registry, insertIndex, bloc
       style={{ transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition }}
       aria-label={column.name}
     >
-      <header
-        className="column__head"
-        {...(canEdit ? { ...sortable.attributes, ...sortable.listeners } : {})}
-        aria-label={canEdit ? t('board.dragColumn', { column: column.name }) : undefined}
-      >
-        <h2 className="column__name">{column.name}</h2>
-        <span
-          className={`wip num${full ? ' wip--full' : ''}${near ? ' wip--near' : ''}`}
-          aria-label={
-            limited
-              ? `${t('board.wipUsage', { count: column.cardCount, limit: column.wipLimit as number })}`
-              : undefined
-          }
+      <header className="column__head">
+        <div
+          className="column__grab"
+          {...(canEdit ? { ...sortable.attributes, ...sortable.listeners } : {})}
+          aria-label={canEdit ? t('board.dragColumn', { column: column.name }) : undefined}
         >
-          {limited ? `${column.cardCount} / ${column.wipLimit}` : column.cardCount}
-        </span>
+          <h2 className="column__name">{column.name}</h2>
+          <span
+            className={`wip num${full ? ' wip--full' : ''}${near ? ' wip--near' : ''}`}
+            aria-label={
+              limited
+                ? `${t('board.wipUsage', { count: column.cardCount, limit: column.wipLimit as number })}`
+                : undefined
+            }
+          >
+            {limited ? `${column.cardCount} / ${column.wipLimit}` : column.cardCount}
+          </span>
+        </div>
         {canEdit && (
           <button
             type="button"

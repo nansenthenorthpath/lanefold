@@ -176,6 +176,14 @@
   gap: var(--s-2);
   min-height: 36px;
   padding: 0 var(--s-2) 2px var(--s-3);
+}
+.column__grab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-2);
+  align-self: stretch;
+  min-width: 0;
   cursor: grab;
   touch-action: none;
 }
